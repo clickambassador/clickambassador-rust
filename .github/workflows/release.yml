@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      TRUSTED_PUBLISHING: ${{ vars.CRATES_IO_TRUSTED_PUBLISHING }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: The tag matches the crate version
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | python3 -c "import json,sys; print(json.load(sys.stdin)['packages'][0]['version'])")
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: cargo test --locked --all-features
+        env:
+          CLICKAMBASSADOR_SKIP_LIVE: "1"
+      - name: Package the crate
+        run: cargo package --locked
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: target/package/clickambassador-${{ steps.version.outputs.version }}.crate
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on && /^\[.*\]: / {next} on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Release $VERSION" > notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          gh release upload "$GITHUB_REF_NAME" "target/package/clickambassador-$VERSION.crate" --clobber
+      - name: crates.io token from Trusted Publishing
+        id: auth
+        if: env.TRUSTED_PUBLISHING == 'true'
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish to crates.io
+        if: env.TRUSTED_PUBLISHING == 'true' || env.CARGO_REGISTRY_TOKEN != ''
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+      - name: crates.io publish skipped
+        if: env.TRUSTED_PUBLISHING != 'true' && env.CARGO_REGISTRY_TOKEN == ''
+        run: echo "::notice::Not published to crates.io - add the CARGO_REGISTRY_TOKEN secret or set up Trusted Publishing (see README, Releasing). The crate is attached to the GitHub Release and installable as a git dependency."
