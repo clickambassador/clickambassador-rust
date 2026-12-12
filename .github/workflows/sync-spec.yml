@@ -39,7 +39,7 @@ jobs:
 
           Pull requests opened by a workflow do not start CI on their own: close and reopen this one to run it. Add a CHANGELOG entry and bump the version before releasing."
           if [ -z "$(gh pr list --head sync-spec --state open --json number --jq '.[].number')" ]; then
-            gh pr create --base main --head sync-spec --title "Sync with API document $version" --body "$body"
+            gh pr create --base main --head sync-spec --title "Sync with API document $version" --body "$body" || echo "::warning::The sync-spec branch is pushed, but this organization does not let workflows open pull requests (Organization settings, Actions, General, 'Allow GitHub Actions to create and approve pull requests'). Open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...sync-spec?expand=1"
           else
             echo "::notice::Updated the open sync-spec pull request."
           fi

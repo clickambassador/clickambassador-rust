@@ -225,7 +225,10 @@ cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings &&
 ```
 
 Hand-written code (`src/client.rs`, `request.rs`, `error.rs`, `pagination.rs`) is never touched by the generator;
-`src/generated/` is never edited by hand. A daily workflow opens a pull request when the live API document changes.
+`src/generated/` is never edited by hand. A daily workflow (`sync-spec.yml`) regenerates from the live API document
+and opens a pull request when something changed. That needs "Allow GitHub Actions to create and approve pull requests"
+in the organization's and the repository's Actions settings; without it the workflow pushes the `sync-spec` branch and
+prints the link to open the pull request by hand.
 
 ### Releasing (maintainers)
 
