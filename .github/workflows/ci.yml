@@ -20,7 +20,7 @@ jobs:
     name: Format, lint, generated code
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
       - name: Generated code is up to date with openapi/openapi.json
         run: |
@@ -44,7 +44,7 @@ jobs:
       # The live public reads run once; the other jobs stay offline.
       CLICKAMBASSADOR_SKIP_LIVE: ${{ matrix.live && '' || '1' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install ${{ matrix.rust }} --profile minimal && rustup default ${{ matrix.rust }}
       - run: cargo test --locked --all-features
       - run: cargo test --locked --lib --tests
@@ -53,6 +53,6 @@ jobs:
     name: Package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: cargo package --locked
