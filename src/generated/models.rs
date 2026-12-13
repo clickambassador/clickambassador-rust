@@ -7,6 +7,30 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct OrganizationsCreateBody {
+    pub name: String,
+    /// URI.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub website: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub industry: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// URI.
+    #[serde(rename = "logoUrl", default, skip_serializing_if = "Option::is_none")]
+    pub logo_url: Option<String>,
+    /// ISO 3166-1 alpha-2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    /// Email address.
+    #[serde(rename = "contactEmail", default, skip_serializing_if = "Option::is_none")]
+    pub contact_email: Option<String>,
+    /// The first brand; the organization's name when absent.
+    #[serde(rename = "brandName", default, skip_serializing_if = "Option::is_none")]
+    pub brand_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct TokensCreateBody {
     /// What the token is for; shown in lists.
     pub name: String,
@@ -1095,7 +1119,7 @@ pub struct ApiToken {
     /// UUID.
     #[serde(rename = "userId")]
     pub user_id: String,
-    /// One of: `organization`, `creator`.
+    /// One of: `organization`, `creator`, `account`.
     pub kind: String,
     /// UUID.
     #[serde(rename = "orgId")]
@@ -1132,6 +1156,45 @@ pub struct MeLimits {
     /// Integer cents.
     #[serde(rename = "spentTodayCents")]
     pub spent_today_cents: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganization {
+    /// UUID.
+    pub id: String,
+    /// One of: `business`, `agency`.
+    pub kind: String,
+    pub name: String,
+    pub slug: String,
+    pub website: Option<String>,
+    pub industry: Option<String>,
+    pub description: Option<String>,
+    #[serde(rename = "logoUrl")]
+    pub logo_url: Option<String>,
+    #[serde(rename = "coverUrl")]
+    pub cover_url: Option<String>,
+    pub tagline: Option<String>,
+    #[serde(rename = "accentColor")]
+    pub accent_color: Option<String>,
+    /// UUID.
+    #[serde(rename = "featuredCampaignId")]
+    pub featured_campaign_id: Option<String>,
+    pub country: Option<String>,
+    #[serde(rename = "contactEmail")]
+    pub contact_email: Option<String>,
+    #[serde(rename = "platformFeeBps")]
+    pub platform_fee_bps: Option<i64>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "verifiedAt")]
+    pub verified_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "suspendedAt")]
+    pub suspended_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// One of: `owner`, `admin`, `campaign_manager`, `recruiter`, `analyst`, `finance`, `viewer`.
+    pub role: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4930,6 +4993,9 @@ pub struct CreatorNotification {
     pub title: String,
     pub body: Option<String>,
     pub href: Option<String>,
+    /// UUID.
+    #[serde(rename = "orgId")]
+    pub org_id: Option<String>,
     /// RFC 3339 timestamp.
     #[serde(rename = "readAt")]
     pub read_at: Option<String>,

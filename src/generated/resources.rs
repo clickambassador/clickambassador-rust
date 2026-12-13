@@ -14,6 +14,11 @@ impl Client {
         Me { client: self }
     }
 
+    /// Operations under `organizations`.
+    pub fn organizations(&self) -> Organizations<'_> {
+        Organizations { client: self }
+    }
+
     /// Operations under `tokens`.
     pub fn tokens(&self) -> Tokens<'_> {
         Tokens { client: self }
@@ -229,6 +234,32 @@ impl<'a> Me<'a> {
     /// Operation `me.get`: `GET /api/v1/me`. Needs: any token.
     pub fn get(&self) -> Request<'a, models::Me> {
         Request::new(self.client, &operations::ME_GET).data()
+    }
+}
+
+/// Operations under `organizations`.
+#[derive(Debug, Clone, Copy)]
+pub struct Organizations<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> Organizations<'a> {
+    /// The organizations an account token can act in.
+    ///
+    /// Account tokens only. Every organization the token's user belongs to, with their role there. Send an organization's `id` as the header `X-Organization-Id` to call business operations inside it.
+    ///
+    /// Operation `organizations.list`: `GET /api/v1/organizations`. Needs: any token.
+    pub fn list(&self) -> Request<'a, Vec<models::AccountOrganization>> {
+        Request::new(self.client, &operations::ORGANIZATIONS_LIST).data()
+    }
+
+    /// Create an organization with its first brand.
+    ///
+    /// Account tokens only. Creates a company with the token's user as owner and its first brand, as the dashboard's onboarding does. Then send the new `id` as `X-Organization-Id` to set it up: organization.update, organization.page.update, brands, campaigns. Free. Send an Idempotency-Key so a retry does not create a second one.
+    ///
+    /// Operation `organizations.create`: `POST /api/v1/organizations`. Needs: any token, scope `organizations:write`.
+    pub fn create(&self, body: &models::OrganizationsCreateBody) -> Request<'a, models::AccountOrganization> {
+        Request::new(self.client, &operations::ORGANIZATIONS_CREATE).json_body(body).data()
     }
 }
 
@@ -670,7 +701,8 @@ impl<'a> ParticipationsTerms<'a> {
     ///
     /// Replaces the campaign's money terms for one participant. Clipping: any of cpmCents, tiers, maxPayoutPerPublicationCents, maxPayoutPerCreatorCents, publicationBonusCents. Ambassador: `model`, a full commission model. Send `terms: null` to return the creator to the campaign's terms. Applies to what is earned from now on, charged to the campaign budget at the new rate.
     ///
-    /// Operation `participations.terms.set`: `PUT /api/v1/participations/{id}/terms`. Needs: organization token, scope `participations:write`.
+    /// Operation `participations.terms.set`: `PUT /api/v1/participations/{id}/terms`. Needs: organization token, scope `participations:write`, scope `money:write`.
+    /// Moves money: also needs `money:write` and counts against the token's daily cap.
     pub fn set(&self, id: &str, body: &models::ParticipationsTermsSetBody) -> Request<'a, models::Participation> {
         Request::new(self.client, &operations::PARTICIPATIONS_TERMS_SET).path_param("id", id).json_body(body).data()
     }
@@ -764,9 +796,10 @@ impl<'a> Publications<'a> {
 
     /// Approve, reject, flag or send back a publication.
     ///
-    /// Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject` ends it; `request_changes` sends it back to the creator; `flag` raises it for a fraud check. Every decision except `approve` needs a note the creator can read.
+    /// Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject` ends it; `request_changes` sends it back to the creator; `flag` raises it for a fraud check. Every decision except `approve` needs a note the creator can read. What an approval credits at once counts against the token's daily cap; passing it undoes the call.
     ///
-    /// Operation `publications.review`: `POST /api/v1/publications/{id}/review`. Needs: organization token, scope `publications:write`.
+    /// Operation `publications.review`: `POST /api/v1/publications/{id}/review`. Needs: organization token, scope `publications:write`, scope `money:write`.
+    /// Moves money: also needs `money:write` and counts against the token's daily cap.
     pub fn review(&self, id: &str, body: &models::PublicationsReviewBody) -> Request<'a, models::Publication> {
         Request::new(self.client, &operations::PUBLICATIONS_REVIEW).path_param("id", id).json_body(body).data()
     }
@@ -790,9 +823,10 @@ pub struct PublicationsMetrics<'a> {
 impl<'a> PublicationsMetrics<'a> {
     /// Record a publication's view count by hand.
     ///
-    /// For a clip whose platform cannot be synced: stores the view count a reviewer read off the post as a manual snapshot and settles the clip, so views above what was already paid earn from the campaign budget at the campaign's rate. Returns what was credited now and the clip's total.
+    /// For a clip whose platform cannot be synced: stores the view count a reviewer read off the post as a manual snapshot and settles the clip, so views above what was already paid earn from the campaign budget at the campaign's rate. Returns what was credited now and the clip's total. What is credited counts against the token's daily cap; passing it undoes the call.
     ///
-    /// Operation `publications.metrics.record`: `POST /api/v1/publications/{id}/metrics`. Needs: organization token, scope `publications:write`.
+    /// Operation `publications.metrics.record`: `POST /api/v1/publications/{id}/metrics`. Needs: organization token, scope `publications:write`, scope `money:write`.
+    /// Moves money: also needs `money:write` and counts against the token's daily cap.
     pub fn record(&self, id: &str, body: &models::PublicationsMetricsRecordBody) -> Request<'a, models::PublicationsMetricsRecordResponse> {
         Request::new(self.client, &operations::PUBLICATIONS_METRICS_RECORD).path_param("id", id).json_body(body).data()
     }
@@ -822,9 +856,10 @@ impl<'a> Conversions<'a> {
 
     /// Report a customer event for attribution.
     ///
-    /// Report a customer event (lead, signup, purchase, renewal, refund). Name the creator once per customer with creatorCode or clickId; later events need only externalCustomerId. The bearer is an organization token or key, or the campaign's conversion secret (cas_...), which is how a program on another platform reports. The answer is { data: { attributed } }; false means no creator referred the customer. An attributed event creates the creator's commission, charged to the campaign; repeating an eventId changes nothing.
+    /// Report a customer event (lead, signup, purchase, renewal, refund). Name the creator once per customer with creatorCode or clickId; later events need only externalCustomerId. The bearer is an organization token or key, or the campaign's conversion secret (cas_...), which is how a program on another platform reports. The answer is { data: { attributed } }; false means no creator referred the customer. An attributed event creates the creator's commission, charged to the campaign; repeating an eventId changes nothing. With a token or key the commission counts against its daily cap, and passing it undoes the call.
     ///
-    /// Operation `conversions.report`: `POST /api/v1/conversions`. Needs: organization token, scope `conversions:write`.
+    /// Operation `conversions.report`: `POST /api/v1/conversions`. Needs: organization token, scope `conversions:write`, scope `money:write`.
+    /// Moves money: also needs `money:write` and counts against the token's daily cap.
     pub fn report(&self, body: &models::ConversionsReportBody) -> Request<'a, models::ConversionsReportResponse> {
         Request::new(self.client, &operations::CONVERSIONS_REPORT).json_body(body).data()
     }
@@ -1262,7 +1297,7 @@ impl<'a> Rules<'a> {
 
     /// Add an automation rule to a campaign.
     ///
-    /// Adds a rule that runs from now on. `auto_approve` accepts applicants as they apply, with the creating member's permissions. `view_milestone` pays `bonusCents` from the campaign budget each time a verified publication reaches `views`, once per publication: that is a standing commitment of money. The other triggers only notify. View-based triggers are for clipping campaigns.
+    /// Adds a rule that runs from now on. `auto_approve` accepts applicants as they apply, with the creating member's permissions. `view_milestone` pays `bonusCents` from the campaign budget each time a verified publication reaches `views`, once per publication: that is a standing commitment of money, so creating or changing such a rule needs the scope `money:write` and `bonusCents` within the token's daily cap. The other triggers only notify. View-based triggers are for clipping campaigns.
     ///
     /// Operation `rules.create`: `POST /api/v1/rules`. Needs: organization token, scope `campaigns:write`.
     pub fn create(&self, body: &models::RulesCreateBody) -> Request<'a, models::AutomationRule> {
@@ -2922,7 +2957,8 @@ impl<'a> PayoutProfile<'a> {
     ///
     /// Creates or replaces the payout method: where the creator's money goes from now on, so use it only on the creator's explicit instruction. `details` carries what the method needs (see payout_methods.list); Stripe methods take none and need the account from payout_account.onboarding.start. Currency, minimum and schedule keep their value when left out. A method the platform cannot pay right now is refused.
     ///
-    /// Operation `payout_profile.update`: `PUT /api/v1/creator/payout-profile`. Needs: creator token, scope `payouts:write`.
+    /// Operation `payout_profile.update`: `PUT /api/v1/creator/payout-profile`. Needs: creator token, scope `payouts:write`, scope `money:write`.
+    /// Moves money: also needs `money:write` and counts against the token's daily cap.
     pub fn update(&self, body: &models::PayoutProfileUpdateBody) -> Request<'a, models::CreatorPayoutProfile> {
         Request::new(self.client, &operations::PAYOUT_PROFILE_UPDATE).json_body(body).data()
     }
