@@ -136,7 +136,7 @@ pub(crate) const CAMPAIGNS_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -582,6 +582,81 @@ pub(crate) const INVITATIONS_RESEND: Operation = Operation {
     path: "/api/v1/invitations/{id}/resend",
     audience: "business",
     scopes: &["invitations:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const DRAFTS_LIST: Operation = Operation {
+    id: "drafts.list",
+    method: "GET",
+    path: "/api/v1/drafts",
+    audience: "business",
+    scopes: &["publications:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::Offset,
+};
+
+pub(crate) const DRAFTS_GET: Operation = Operation {
+    id: "drafts.get",
+    method: "GET",
+    path: "/api/v1/drafts/{id}",
+    audience: "business",
+    scopes: &["publications:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const DRAFTS_APPROVE: Operation = Operation {
+    id: "drafts.approve",
+    method: "POST",
+    path: "/api/v1/drafts/{id}/approve",
+    audience: "business",
+    scopes: &["publications:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const DRAFTS_REQUEST_CHANGES: Operation = Operation {
+    id: "drafts.request_changes",
+    method: "POST",
+    path: "/api/v1/drafts/{id}/request-changes",
+    audience: "business",
+    scopes: &["publications:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const DRAFTS_REJECT: Operation = Operation {
+    id: "drafts.reject",
+    method: "POST",
+    path: "/api/v1/drafts/{id}/reject",
+    audience: "business",
+    scopes: &["publications:write"],
     mutates: true,
     idempotent: false,
     destructive: false,
@@ -1176,6 +1251,51 @@ pub(crate) const RULES_DELETE: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const WEBHOOKS_LIST: Operation = Operation {
+    id: "webhooks.list",
+    method: "GET",
+    path: "/api/v1/webhooks",
+    audience: "business",
+    scopes: &["organization:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const WEBHOOKS_CREATE: Operation = Operation {
+    id: "webhooks.create",
+    method: "POST",
+    path: "/api/v1/webhooks",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const WEBHOOKS_DELETE: Operation = Operation {
+    id: "webhooks.delete",
+    method: "DELETE",
+    path: "/api/v1/webhooks/{id}",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: true,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const ASSETS_LIST: Operation = Operation {
     id: "assets.list",
     method: "GET",
@@ -1195,6 +1315,21 @@ pub(crate) const ASSETS_CREATE: Operation = Operation {
     id: "assets.create",
     method: "POST",
     path: "/api/v1/assets",
+    audience: "business",
+    scopes: &["content:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ASSETS_UPLOAD_URL: Operation = Operation {
+    id: "assets.upload_url",
+    method: "POST",
+    path: "/api/v1/assets/upload-url",
     audience: "business",
     scopes: &["content:write"],
     mutates: true,
@@ -2316,6 +2451,81 @@ pub(crate) const REFERRAL_LINKS_GET: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const CREATOR_DRAFTS_LIST: Operation = Operation {
+    id: "creator.drafts.list",
+    method: "GET",
+    path: "/api/v1/creator/drafts",
+    audience: "creator",
+    scopes: &["content:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::Offset,
+};
+
+pub(crate) const CREATOR_DRAFTS_SUBMIT: Operation = Operation {
+    id: "creator.drafts.submit",
+    method: "POST",
+    path: "/api/v1/creator/drafts",
+    audience: "creator",
+    scopes: &["content:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_DRAFTS_GET: Operation = Operation {
+    id: "creator.drafts.get",
+    method: "GET",
+    path: "/api/v1/creator/drafts/{id}",
+    audience: "creator",
+    scopes: &["content:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_DRAFTS_REVISE: Operation = Operation {
+    id: "creator.drafts.revise",
+    method: "POST",
+    path: "/api/v1/creator/drafts/{id}/revise",
+    audience: "creator",
+    scopes: &["content:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_UPLOADS_CREATE: Operation = Operation {
+    id: "creator.uploads.create",
+    method: "POST",
+    path: "/api/v1/creator/uploads",
+    audience: "creator",
+    scopes: &["content:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const CREATOR_PUBLICATIONS_LIST: Operation = Operation {
     id: "creator.publications.list",
     method: "GET",
@@ -3167,6 +3377,11 @@ pub const OPERATIONS: &[Operation] = &[
     INVITATIONS_CREATE,
     INVITATIONS_REVOKE,
     INVITATIONS_RESEND,
+    DRAFTS_LIST,
+    DRAFTS_GET,
+    DRAFTS_APPROVE,
+    DRAFTS_REQUEST_CHANGES,
+    DRAFTS_REJECT,
     PUBLICATIONS_LIST,
     PUBLICATIONS_REVIEW,
     PUBLICATIONS_GET,
@@ -3206,8 +3421,12 @@ pub const OPERATIONS: &[Operation] = &[
     RULES_CREATE,
     RULES_UPDATE,
     RULES_DELETE,
+    WEBHOOKS_LIST,
+    WEBHOOKS_CREATE,
+    WEBHOOKS_DELETE,
     ASSETS_LIST,
     ASSETS_CREATE,
+    ASSETS_UPLOAD_URL,
     ASSETS_UPDATE,
     ASSETS_DELETE,
     CONVERSATIONS_LIST,
@@ -3282,6 +3501,11 @@ pub const OPERATIONS: &[Operation] = &[
     CREATOR_INVITATIONS_ACCEPT,
     REFERRAL_LINKS_LIST,
     REFERRAL_LINKS_GET,
+    CREATOR_DRAFTS_LIST,
+    CREATOR_DRAFTS_SUBMIT,
+    CREATOR_DRAFTS_GET,
+    CREATOR_DRAFTS_REVISE,
+    CREATOR_UPLOADS_CREATE,
     CREATOR_PUBLICATIONS_LIST,
     CREATOR_PUBLICATIONS_SUBMIT,
     CREATOR_PUBLICATIONS_GET,

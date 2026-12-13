@@ -69,18 +69,19 @@ pub struct CampaignsCreateBody {
     pub ends_at: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platforms: Option<Vec<String>>,
+    /// A category slug from public.categories.list, like `ecommerce`; other text is kept as written.
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub industry: Option<Option<String>>,
-    /// Who may join: countries, platforms, minFollowers, categories, requireVerifiedAccount, requireApproval, autoApprove.
+    /// Who may join. Every field is optional; an empty object lets anyone in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub eligibility: Option<BTreeMap<String, Value>>,
-    /// Clipping: cpmCents, tiers, caps, bonuses, holdDays. Ambassador: destinationUrl, conversionEvent, model, product.
+    pub eligibility: Option<CampaignsCreateBodyEligibility>,
+    /// Pay rules, by campaign type. Clipping: `cpmCents` is required to publish. Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set with campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%). One of several shapes; see the API reference.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub config: Option<BTreeMap<String, Value>>,
-    /// Creative brief: objective, messaging, requiredMentions, hashtags, prohibitedClaims, disclosure.
+    pub config: Option<Value>,
+    /// The creative brief creators work from. Publishing needs `objective`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub brief: Option<BTreeMap<String, Value>>,
+    pub brief: Option<CampaignsCreateBodyBrief>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
     /// Integer cents.
@@ -92,6 +93,74 @@ pub struct CampaignsCreateBody {
     /// Start the draft from the organization's campaign defaults (brief sections, eligibility preset, hold period); fields sent here win.
     #[serde(rename = "useDefaults", default, skip_serializing_if = "Option::is_none")]
     pub use_defaults: Option<bool>,
+}
+
+/// Who may join. Every field is optional; an empty object lets anyone in
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCreateBodyEligibility {
+    /// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<Vec<String>>,
+    /// Platforms a creator needs a connected account on; empty means the campaign's platforms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
+    /// Followers needed on one connected account; 0, null or absent means no minimum.
+    /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
+    #[serde(rename = "minFollowers", default, skip_serializing_if = "Option::is_none")]
+    pub min_followers: Option<Option<i64>>,
+    /// Category slugs from public.categories.list the creator must work in; empty means any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Only creators with a verified social account.
+    #[serde(rename = "requireVerifiedAccount", default, skip_serializing_if = "Option::is_none")]
+    pub require_verified_account: Option<bool>,
+    /// Public campaigns: hold joiners until a member approves them.
+    #[serde(rename = "requireApproval", default, skip_serializing_if = "Option::is_none")]
+    pub require_approval: Option<bool>,
+    /// Application campaigns: accept eligible applicants without review.
+    #[serde(rename = "autoApprove", default, skip_serializing_if = "Option::is_none")]
+    pub auto_approve: Option<bool>,
+}
+
+/// The creative brief creators work from. Publishing needs `objective`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCreateBodyBrief {
+    /// Required to publish. What the content should achieve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    /// Key points to get across.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
+    #[serde(rename = "requiredMentions", default, skip_serializing_if = "Option::is_none")]
+    pub required_mentions: Option<Vec<String>>,
+    /// Hashtags every publication must carry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    /// Things creators must not say.
+    #[serde(rename = "prohibitedClaims", default, skip_serializing_if = "Option::is_none")]
+    pub prohibited_claims: Option<Vec<String>>,
+    /// Content angles creators can pick from, like "before and after" or "day in the life".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angles: Option<Vec<String>>,
+    /// How long a clip should be, like 15 to 45 seconds.
+    #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
+    pub length_guidance: Option<String>,
+    /// Captions, format, watermark and similar rules.
+    #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
+    pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
+    #[serde(rename = "platformNotes", default, skip_serializing_if = "Option::is_none")]
+    pub platform_notes: Option<BTreeMap<String, String>>,
+    /// The ad disclosure creators must use, like #ad.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
+    /// How and when to post.
+    #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
+    pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
+    #[serde(rename = "exampleUrls", default, skip_serializing_if = "Option::is_none")]
+    pub example_urls: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -118,23 +187,92 @@ pub struct CampaignsUpdateBody {
     pub ends_at: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platforms: Option<Vec<String>>,
+    /// A category slug from public.categories.list, like `ecommerce`; other text is kept as written.
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub industry: Option<Option<String>>,
-    /// Who may join: countries, platforms, minFollowers, categories, requireVerifiedAccount, requireApproval, autoApprove.
+    /// Who may join. Every field is optional; an empty object lets anyone in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub eligibility: Option<BTreeMap<String, Value>>,
-    /// Clipping: cpmCents, tiers, caps, bonuses, holdDays. Ambassador: destinationUrl, conversionEvent, model, product.
+    pub eligibility: Option<CampaignsUpdateBodyEligibility>,
+    /// Pay rules, by campaign type. Clipping: `cpmCents` is required to publish. Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set with campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%). One of several shapes; see the API reference.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub config: Option<BTreeMap<String, Value>>,
-    /// Creative brief: objective, messaging, requiredMentions, hashtags, prohibitedClaims, disclosure.
+    pub config: Option<Value>,
+    /// The creative brief creators work from. Publishing needs `objective`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub brief: Option<BTreeMap<String, Value>>,
+    pub brief: Option<CampaignsUpdateBodyBrief>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
     /// Integer cents.
     #[serde(rename = "budgetCents", default, skip_serializing_if = "Option::is_none")]
     pub budget_cents: Option<i64>,
+}
+
+/// Who may join. Every field is optional; an empty object lets anyone in
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsUpdateBodyEligibility {
+    /// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<Vec<String>>,
+    /// Platforms a creator needs a connected account on; empty means the campaign's platforms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
+    /// Followers needed on one connected account; 0, null or absent means no minimum.
+    /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
+    #[serde(rename = "minFollowers", default, skip_serializing_if = "Option::is_none")]
+    pub min_followers: Option<Option<i64>>,
+    /// Category slugs from public.categories.list the creator must work in; empty means any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Only creators with a verified social account.
+    #[serde(rename = "requireVerifiedAccount", default, skip_serializing_if = "Option::is_none")]
+    pub require_verified_account: Option<bool>,
+    /// Public campaigns: hold joiners until a member approves them.
+    #[serde(rename = "requireApproval", default, skip_serializing_if = "Option::is_none")]
+    pub require_approval: Option<bool>,
+    /// Application campaigns: accept eligible applicants without review.
+    #[serde(rename = "autoApprove", default, skip_serializing_if = "Option::is_none")]
+    pub auto_approve: Option<bool>,
+}
+
+/// The creative brief creators work from. Publishing needs `objective`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsUpdateBodyBrief {
+    /// Required to publish. What the content should achieve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    /// Key points to get across.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
+    #[serde(rename = "requiredMentions", default, skip_serializing_if = "Option::is_none")]
+    pub required_mentions: Option<Vec<String>>,
+    /// Hashtags every publication must carry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    /// Things creators must not say.
+    #[serde(rename = "prohibitedClaims", default, skip_serializing_if = "Option::is_none")]
+    pub prohibited_claims: Option<Vec<String>>,
+    /// Content angles creators can pick from, like "before and after" or "day in the life".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angles: Option<Vec<String>>,
+    /// How long a clip should be, like 15 to 45 seconds.
+    #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
+    pub length_guidance: Option<String>,
+    /// Captions, format, watermark and similar rules.
+    #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
+    pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
+    #[serde(rename = "platformNotes", default, skip_serializing_if = "Option::is_none")]
+    pub platform_notes: Option<BTreeMap<String, String>>,
+    /// The ad disclosure creators must use, like #ad.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
+    /// How and when to post.
+    #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
+    pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
+    #[serde(rename = "exampleUrls", default, skip_serializing_if = "Option::is_none")]
+    pub example_urls: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -166,7 +304,7 @@ pub struct CampaignsListingUpdateBodyFaqItem {
 pub struct CampaignsListingUpdateBodyQuestionsItem {
     pub id: String,
     pub label: String,
-    /// One of: `short_text`, `long_text`, `single_choice`, `link`.
+    /// One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
     #[serde(rename = "type")]
     pub type_: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -226,6 +364,57 @@ pub struct InvitationsResendBody {
     /// A new expiry; absent keeps the module's default. RFC 3339 timestamp.
     #[serde(rename = "expiresAt", default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsApproveBody {
+    /// What the creator reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Vec<DraftsApproveBodyCommentsItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsApproveBodyCommentsItem {
+    /// Where in the video, in seconds.
+    #[serde(rename = "atSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub at_seconds: Option<f64>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsRequestChangesBody {
+    /// What the creator reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Vec<DraftsRequestChangesBodyCommentsItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsRequestChangesBodyCommentsItem {
+    /// Where in the video, in seconds.
+    #[serde(rename = "atSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub at_seconds: Option<f64>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsRejectBody {
+    /// What the creator reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Vec<DraftsRejectBodyCommentsItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsRejectBodyCommentsItem {
+    /// Where in the video, in seconds.
+    #[serde(rename = "atSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub at_seconds: Option<f64>,
+    pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -395,11 +584,20 @@ pub struct RulesUpdateBody {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhooksCreateBody {
+    /// An https address. URI.
+    pub url: String,
+    /// Only these event types; all when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub events: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct AssetsCreateBody {
     pub name: String,
     /// One of: `video`, `audio`, `image`, `logo`, `document`, `caption`, `copy`.
     pub kind: String,
-    /// The file's address. Files are linked, not uploaded: host the file first (uploading through the dashboard is the only way to store one with Click Ambassador). URI.
+    /// The file's address: one you host, or the `url` assets.upload_url returned after you sent the file there. URI.
     pub url: String,
     /// `downloadable`: anyone who may see the campaign, and they may download it; `view_only`: the same people, without download; `participants_only`: accepted creators only. One of: `downloadable`, `view_only`, `participants_only`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -415,13 +613,23 @@ pub struct AssetsCreateBody {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AssetsUploadUrlBody {
+    /// Like raw-cut-01.mp4; kept at the end of the stored name.
+    #[serde(rename = "fileName")]
+    pub file_name: String,
+    /// The file's media type, like video/mp4; the upload must send the same Content-Type.
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct AssetsUpdateBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// One of: `video`, `audio`, `image`, `logo`, `document`, `caption`, `copy`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
-    /// The file's address. Files are linked, not uploaded: host the file first (uploading through the dashboard is the only way to store one with Click Ambassador). URI.
+    /// The file's address: one you host, or the `url` assets.upload_url returned after you sent the file there. URI.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     /// `downloadable`: anyone who may see the campaign, and they may download it; `view_only`: the same people, without download; `participants_only`: accepted creators only. One of: `downloadable`, `view_only`, `participants_only`.
@@ -847,6 +1055,48 @@ pub struct CreatorCampaignsJoinBody {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraftsSubmitBody {
+    /// The video to review: an unlisted or private link, or the `url` creator.uploads.create returned. URI.
+    pub url: String,
+    /// The caption planned for the post.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    /// Anything the reviewer should know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// Where it will be posted. One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraftsReviseBody {
+    /// The video to review: an unlisted or private link, or the `url` creator.uploads.create returned. URI.
+    pub url: String,
+    /// The caption planned for the post.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    /// Anything the reviewer should know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorUploadsCreateBody {
+    #[serde(rename = "fileName")]
+    pub file_name: String,
+    /// Like video/mp4; the upload must send the same Content-Type.
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CreatorPublicationsSubmitBody {
     /// UUID.
     #[serde(rename = "campaignId")]
@@ -861,6 +1111,9 @@ pub struct CreatorPublicationsSubmitBody {
     /// A link that supports the submission, such as an analytics screenshot. URI.
     #[serde(rename = "evidenceUrl", default, skip_serializing_if = "Option::is_none")]
     pub evidence_url: Option<String>,
+    /// The approved draft this clip was made from. Required when the campaign approves every publication first, or the creator's first one (422 says so). UUID.
+    #[serde(rename = "draftId", default, skip_serializing_if = "Option::is_none")]
+    pub draft_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -1446,7 +1699,7 @@ pub struct CampaignListingFaqItem {
 pub struct CampaignListingQuestionsItem {
     pub id: String,
     pub label: String,
-    /// One of: `short_text`, `long_text`, `single_choice`, `link`.
+    /// One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
     #[serde(rename = "type")]
     pub type_: String,
     pub options: Vec<String>,
@@ -1603,6 +1856,92 @@ pub struct InvitationsCreateResponse {
     pub data: Vec<Invitation>,
     #[serde(rename = "skippedCreatorIds")]
     pub skipped_creator_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsListResponse {
+    pub data: Vec<ContentDraft>,
+    pub pagination: Pagination,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ContentDraft {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "participationId")]
+    pub participation_id: String,
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    /// One of: `pending`, `changes_requested`, `approved`, `rejected`.
+    pub status: String,
+    /// Every version the creator sent with the answer it got, oldest first; the last is the current one.
+    pub rounds: Vec<ContentDraftRoundsItem>,
+    /// The current caption and hashtags against the brief: mentions, hashtags, disclosure, prohibited claims.
+    pub checks: Vec<ContentDraftChecksItem>,
+    /// UUID.
+    #[serde(rename = "publicationId")]
+    pub publication_id: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "decidedAt")]
+    pub decided_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "creatorName")]
+    pub creator_name: String,
+    #[serde(rename = "creatorUsername")]
+    pub creator_username: String,
+    #[serde(rename = "campaignName")]
+    pub campaign_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ContentDraftRoundsItem {
+    pub version: i64,
+    pub url: String,
+    pub caption: Option<String>,
+    pub hashtags: Vec<String>,
+    pub note: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// One of: `approve`, `request_changes`, `reject`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Vec<ContentDraftRoundsItemCommentsItem>>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "decidedAt", default, skip_serializing_if = "Option::is_none")]
+    pub decided_at: Option<String>,
+    /// `deadline`: approved because the review deadline passed. One of: `review`, `deadline`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ContentDraftRoundsItemCommentsItem {
+    /// Where in the video, in seconds.
+    #[serde(rename = "atSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub at_seconds: Option<f64>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ContentDraftChecksItem {
+    pub rule: String,
+    pub ok: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2644,6 +2983,42 @@ pub struct RulesDeleteResponse {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhooksListResponseItem {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "orgId")]
+    pub org_id: String,
+    pub url: String,
+    pub events: Vec<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhookWithSecret {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "orgId")]
+    pub org_id: String,
+    pub url: String,
+    pub events: Vec<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Signs every delivery. Shown only here.
+    pub secret: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhooksDeleteResponse {
+    /// Always `true`.
+    pub deleted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct AssetsListResponse {
     pub data: Vec<Asset>,
     pub pagination: Pagination,
@@ -2673,6 +3048,20 @@ pub struct Asset {
     /// RFC 3339 timestamp.
     #[serde(rename = "createdAt")]
     pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AssetUpload {
+    /// PUT the file's bytes here.
+    #[serde(rename = "uploadUrl")]
+    pub upload_url: String,
+    /// Send these with the PUT.
+    pub headers: BTreeMap<String, String>,
+    /// Where the file is read once uploaded: the `url` for assets.create.
+    pub url: String,
+    /// The upload address stops working then. RFC 3339 timestamp.
+    #[serde(rename = "expiresAt")]
+    pub expires_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -3910,24 +4299,37 @@ pub struct CreatorCampaignOfferCompany {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CreatorCampaignOfferBrief {
+    /// Required to publish. What the content should achieve.
     pub objective: String,
+    /// Key points to get across.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
     #[serde(rename = "requiredMentions")]
     pub required_mentions: Vec<String>,
+    /// Hashtags every publication must carry.
     pub hashtags: Vec<String>,
+    /// Things creators must not say.
     #[serde(rename = "prohibitedClaims")]
     pub prohibited_claims: Vec<String>,
+    /// Content angles creators can pick from, like "before and after" or "day in the life".
+    pub angles: Vec<String>,
+    /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
     #[serde(rename = "platformNotes")]
     pub platform_notes: BTreeMap<String, String>,
+    /// The ad disclosure creators must use, like #ad.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disclosure: Option<String>,
+    /// How and when to post.
     #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
     pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
     #[serde(rename = "exampleUrls")]
     pub example_urls: Vec<String>,
 }
@@ -3967,7 +4369,7 @@ pub struct CreatorCampaignOfferPresentationFaqItem {
 pub struct CreatorCampaignOfferPresentationQuestionsItem {
     pub id: String,
     pub label: String,
-    /// One of: `short_text`, `long_text`, `single_choice`, `link`.
+    /// One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
     #[serde(rename = "type")]
     pub type_: String,
     pub options: Vec<String>,
@@ -4039,24 +4441,37 @@ pub struct CreatorInvitationPreviewCampaign {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CreatorInvitationPreviewCampaignBrief {
+    /// Required to publish. What the content should achieve.
     pub objective: String,
+    /// Key points to get across.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
     #[serde(rename = "requiredMentions")]
     pub required_mentions: Vec<String>,
+    /// Hashtags every publication must carry.
     pub hashtags: Vec<String>,
+    /// Things creators must not say.
     #[serde(rename = "prohibitedClaims")]
     pub prohibited_claims: Vec<String>,
+    /// Content angles creators can pick from, like "before and after" or "day in the life".
+    pub angles: Vec<String>,
+    /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
     #[serde(rename = "platformNotes")]
     pub platform_notes: BTreeMap<String, String>,
+    /// The ad disclosure creators must use, like #ad.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disclosure: Option<String>,
+    /// How and when to post.
     #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
     pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
     #[serde(rename = "exampleUrls")]
     pub example_urls: Vec<String>,
 }
@@ -4211,6 +4626,104 @@ pub struct CreatorReferralLinkDetailDailyClicksItem {
     /// YYYY-MM-DD, UTC.
     pub day: String,
     pub clicks: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraftsListResponse {
+    pub data: Vec<CreatorDraft>,
+    pub pagination: Pagination,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraft {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "participationId")]
+    pub participation_id: String,
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    /// One of: `pending`, `changes_requested`, `approved`, `rejected`.
+    pub status: String,
+    /// Every version sent with the answer it got, oldest first; the last is the current one.
+    pub rounds: Vec<CreatorDraftRoundsItem>,
+    /// The current caption and hashtags against the brief; fix what is not ok before the reviewer has to ask.
+    pub checks: Vec<CreatorDraftChecksItem>,
+    /// UUID.
+    #[serde(rename = "publicationId")]
+    pub publication_id: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "decidedAt")]
+    pub decided_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "creatorName")]
+    pub creator_name: String,
+    #[serde(rename = "creatorUsername")]
+    pub creator_username: String,
+    #[serde(rename = "campaignName")]
+    pub campaign_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraftRoundsItem {
+    pub version: i64,
+    pub url: String,
+    pub caption: Option<String>,
+    pub hashtags: Vec<String>,
+    pub note: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// One of: `approve`, `request_changes`, `reject`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<String>,
+    /// The reviewer's note.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Vec<CreatorDraftRoundsItemCommentsItem>>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "decidedAt", default, skip_serializing_if = "Option::is_none")]
+    pub decided_at: Option<String>,
+    /// `deadline`: approved because the business did not answer in time. One of: `review`, `deadline`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraftRoundsItemCommentsItem {
+    /// Where in the video, in seconds.
+    #[serde(rename = "atSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub at_seconds: Option<f64>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraftChecksItem {
+    pub rule: String,
+    pub ok: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorUpload {
+    #[serde(rename = "uploadUrl")]
+    pub upload_url: String,
+    pub headers: BTreeMap<String, String>,
+    pub url: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "expiresAt")]
+    pub expires_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -5095,24 +5608,37 @@ pub struct PublicCampaignCompany {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PublicCampaignBrief {
+    /// Required to publish. What the content should achieve.
     pub objective: String,
+    /// Key points to get across.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
     #[serde(rename = "requiredMentions")]
     pub required_mentions: Vec<String>,
+    /// Hashtags every publication must carry.
     pub hashtags: Vec<String>,
+    /// Things creators must not say.
     #[serde(rename = "prohibitedClaims")]
     pub prohibited_claims: Vec<String>,
+    /// Content angles creators can pick from, like "before and after" or "day in the life".
+    pub angles: Vec<String>,
+    /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
     #[serde(rename = "platformNotes")]
     pub platform_notes: BTreeMap<String, String>,
+    /// The ad disclosure creators must use, like #ad.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disclosure: Option<String>,
+    /// How and when to post.
     #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
     pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
     #[serde(rename = "exampleUrls")]
     pub example_urls: Vec<String>,
 }
@@ -5152,7 +5678,7 @@ pub struct PublicCampaignPresentationFaqItem {
 pub struct PublicCampaignPresentationQuestionsItem {
     pub id: String,
     pub label: String,
-    /// One of: `short_text`, `long_text`, `single_choice`, `link`.
+    /// One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
     #[serde(rename = "type")]
     pub type_: String,
     pub options: Vec<String>,
@@ -5537,6 +6063,33 @@ impl InvitationsListParams {
         }
         if let Some(v) = &self.offset {
             q.push(("offset", v.to_string()));
+        }
+        q
+    }
+}
+
+/// Query parameters of `drafts.list`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct DraftsListParams {
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+    /// UUID.
+    pub campaign_id: String,
+    /// One of: `pending`, `changes_requested`, `approved`, `rejected`.
+    pub status: Option<String>,
+}
+
+impl DraftsListParams {
+    pub(crate) fn to_query(&self) -> Vec<(&'static str, String)> {
+        let mut q = vec![("campaignId", self.campaign_id.to_string())];
+        if let Some(v) = &self.limit {
+            q.push(("limit", v.to_string()));
+        }
+        if let Some(v) = &self.offset {
+            q.push(("offset", v.to_string()));
+        }
+        if let Some(v) = &self.status {
+            q.push(("status", v.to_string()));
         }
         q
     }
@@ -6012,6 +6565,31 @@ impl CreatorCampaignsListParams {
     }
 }
 
+/// Query parameters of `creator.drafts.list`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CreatorDraftsListParams {
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+    /// UUID.
+    pub campaign_id: Option<String>,
+}
+
+impl CreatorDraftsListParams {
+    pub(crate) fn to_query(&self) -> Vec<(&'static str, String)> {
+        let mut q = vec![];
+        if let Some(v) = &self.limit {
+            q.push(("limit", v.to_string()));
+        }
+        if let Some(v) = &self.offset {
+            q.push(("offset", v.to_string()));
+        }
+        if let Some(v) = &self.campaign_id {
+            q.push(("campaignId", v.to_string()));
+        }
+        q
+    }
+}
+
 /// Query parameters of `creator.publications.list`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CreatorPublicationsListParams {
@@ -6448,6 +7026,19 @@ impl Page for InvitationsListResponse {
     }
 }
 
+impl Page for DraftsListResponse {
+    type Item = ContentDraft;
+    fn into_items(self) -> Vec<Self::Item> {
+        self.data
+    }
+    fn has_more(&self) -> Option<bool> {
+        None
+    }
+    fn total(&self) -> Option<i64> {
+        Some(self.pagination.total)
+    }
+}
+
 impl Page for PublicationsListResponse {
     type Item = PublicationWithCreator;
     fn into_items(self) -> Vec<Self::Item> {
@@ -6580,6 +7171,19 @@ impl Page for MarketplaceCampaignsSearchResponse {
 
 impl Page for CreatorCampaignsListResponse {
     type Item = CreatorCampaign;
+    fn into_items(self) -> Vec<Self::Item> {
+        self.data
+    }
+    fn has_more(&self) -> Option<bool> {
+        None
+    }
+    fn total(&self) -> Option<i64> {
+        Some(self.pagination.total)
+    }
+}
+
+impl Page for CreatorDraftsListResponse {
+    type Item = CreatorDraft;
     fn into_items(self) -> Vec<Self::Item> {
         self.data
     }
