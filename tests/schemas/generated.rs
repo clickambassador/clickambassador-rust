@@ -8,6 +8,9 @@ use std::collections::BTreeMap;
 
 pub fn check_all(r: &Value, b: &Value) {
     check::<Envelope<Me>>("response", "me.get", &r["me.get"]);
+    check::<Envelope<Vec<AccountOrganization>>>("response", "organizations.list", &r["organizations.list"]);
+    check::<Envelope<AccountOrganization>>("response", "organizations.create", &r["organizations.create"]);
+    check::<OrganizationsCreateBody>("body", "organizations.create", &b["organizations.create"]);
     check::<Envelope<Vec<ApiToken>>>("response", "tokens.list", &r["tokens.list"]);
     check::<Envelope<TokensCreateResponse>>("response", "tokens.create", &r["tokens.create"]);
     check::<TokensCreateBody>("body", "tokens.create", &b["tokens.create"]);
