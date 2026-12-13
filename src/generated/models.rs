@@ -28,6 +28,9 @@ pub struct OrganizationsCreateBody {
     /// The first brand; the organization's name when absent.
     #[serde(rename = "brandName", default, skip_serializing_if = "Option::is_none")]
     pub brand_name: Option<String>,
+    /// Make it a sandbox, for good: it funds campaigns with test money, its campaigns never reach the marketplace or real creators, and the sandbox.* operations act for test creators (join, send drafts, post clips with any number of views). Nothing in it is ever charged or paid out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -146,6 +149,15 @@ pub struct CampaignsCreateBodyBrief {
     /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
     /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
@@ -258,6 +270,15 @@ pub struct CampaignsUpdateBodyBrief {
     /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
     /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
@@ -350,10 +371,14 @@ pub struct InvitationsCreateBody {
     /// UUID.
     #[serde(rename = "campaignId")]
     pub campaign_id: String,
-    /// One of several shapes (`kind: "creators"`, `kind: "email"`, `kind: "open"`); see the API reference.
+    /// One of several shapes (`kind: "creators"`, `kind: "email"`, `kind: "emails"`, `kind: "list"`, `kind: "campaign"`, `kind: "open"`); see the API reference.
     pub target: Value,
+    /// A personal note in the invitation. {name}, {username}, {campaign} and {brand} are filled in for each creator.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// Send the invitation again this many days after it was created while it is unanswered, like \[3, 7]; ascending, three at most.
+    #[serde(rename = "followUpDays", default, skip_serializing_if = "Option::is_none")]
+    pub follow_up_days: Option<Vec<i64>>,
     /// RFC 3339 timestamp.
     #[serde(rename = "expiresAt", default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<String>,
@@ -411,6 +436,27 @@ pub struct DraftsRejectBody {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct DraftsRejectBodyCommentsItem {
+    /// Where in the video, in seconds.
+    #[serde(rename = "atSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub at_seconds: Option<f64>,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsBulkReviewBody {
+    /// What the creator reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Vec<DraftsBulkReviewBodyCommentsItem>>,
+    #[serde(rename = "draftIds")]
+    pub draft_ids: Vec<String>,
+    /// One of: `approve`, `request_changes`, `reject`.
+    pub decision: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsBulkReviewBodyCommentsItem {
     /// Where in the video, in seconds.
     #[serde(rename = "atSeconds", default, skip_serializing_if = "Option::is_none")]
     pub at_seconds: Option<f64>,
@@ -590,6 +636,103 @@ pub struct WebhooksCreateBody {
     /// Only these event types; all when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub events: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhooksUpdateBody {
+    /// URI.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub events: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxCreatorsCreateBody {
+    #[serde(rename = "displayName", default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    /// ISO 3166-1 alpha-2, US when absent; decides cpmCentsByCountry and country eligibility.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accounts: Option<Vec<SandboxCreatorsCreateBodyAccountsItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxCreatorsCreateBodyAccountsItem {
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    /// 10,000 when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub followers: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxJoinBody {
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// A test creator (sandbox.creators.list). UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    #[serde(rename = "applicationNote", default, skip_serializing_if = "Option::is_none")]
+    pub application_note: Option<String>,
+    /// Answers to the campaign's application questions, by question id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answers: Option<BTreeMap<String, String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxDraftsSubmitBody {
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    /// Any address: nothing is fetched. URI.
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(rename = "durationSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub duration_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxPublicationsSubmitBody {
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    /// 0 when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub views: Option<i64>,
+    /// The approved draft this clip was made from; when absent, the creator's newest approved draft without a post is used. UUID.
+    #[serde(rename = "draftId", default, skip_serializing_if = "Option::is_none")]
+    pub draft_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxPublicationsSetViewsBody {
+    pub views: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removed: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -920,6 +1063,10 @@ pub struct ProfileUpdateBody {
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(rename = "audienceNotes", default, skip_serializing_if = "Option::is_none")]
     pub audience_notes: Option<Option<String>>,
+    /// Figures from your own platform analytics. Shown as self-reported, in the Audience section of your profile, and businesses can search by audience country.
+    /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<Option<ProfileUpdateBodyAudience>>,
     /// One of: `open`, `limited`, `unavailable`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub availability: Option<String>,
@@ -944,6 +1091,18 @@ pub struct ProfileUpdateBody {
     pub creator_types: Option<Vec<String>>,
     #[serde(rename = "listedPublicly", default, skip_serializing_if = "Option::is_none")]
     pub listed_publicly: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ProfileUpdateBodyAudience {
+    /// Percent of your audience per country, like {"US": 60, "GB": 20}; five countries at most, 100 in total at most.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<BTreeMap<String, i64>>,
+    /// Your largest age group. One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
+    #[serde(rename = "ageGroup", default, skip_serializing_if = "Option::is_none")]
+    pub age_group: Option<String>,
+    #[serde(rename = "femalePercent", default, skip_serializing_if = "Option::is_none")]
+    pub female_percent: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -1066,6 +1225,14 @@ pub struct CreatorDraftsSubmitBody {
     /// Anything the reviewer should know.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// Length of the video in seconds; needed when the brief sets minSeconds or maxSeconds.
+    #[serde(rename = "durationSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub duration_seconds: Option<f64>,
+    /// Frame width in pixels; with height, needed when the brief sets aspectRatio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<i64>,
     /// UUID.
     #[serde(rename = "campaignId")]
     pub campaign_id: String,
@@ -1085,6 +1252,14 @@ pub struct CreatorDraftsReviseBody {
     /// Anything the reviewer should know.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// Length of the video in seconds; needed when the brief sets minSeconds or maxSeconds.
+    #[serde(rename = "durationSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub duration_seconds: Option<f64>,
+    /// Frame width in pixels; with height, needed when the brief sets aspectRatio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -1437,6 +1612,9 @@ pub struct AccountOrganization {
     pub contact_email: Option<String>,
     #[serde(rename = "platformFeeBps")]
     pub platform_fee_bps: Option<i64>,
+    #[serde(rename = "creditLimitCents")]
+    pub credit_limit_cents: i64,
+    pub sandbox: bool,
     /// RFC 3339 timestamp.
     #[serde(rename = "verifiedAt")]
     pub verified_at: Option<String>,
@@ -1551,6 +1729,7 @@ pub struct Campaign {
     pub description: Option<String>,
     /// One of: `draft`, `pending_review`, `scheduled`, `active`, `paused`, `budget_exhausted`, `completed`, `cancelled`, `archived`.
     pub status: String,
+    pub sandbox: bool,
     /// One of: `public`, `application`, `invite_only`.
     #[serde(rename = "accessMode")]
     pub access_mode: String,
@@ -1838,6 +2017,10 @@ pub struct Invitation {
     pub creator_id: Option<String>,
     pub email: Option<String>,
     pub message: Option<String>,
+    #[serde(rename = "followUpDays")]
+    pub follow_up_days: Vec<i64>,
+    #[serde(rename = "followUpsSent")]
+    pub follow_ups_sent: i64,
     /// One of: `pending`, `accepted`, `revoked`, `expired`.
     pub status: String,
     /// RFC 3339 timestamp.
@@ -1883,11 +2066,14 @@ pub struct ContentDraft {
     pub status: String,
     /// Every version the creator sent with the answer it got, oldest first; the last is the current one.
     pub rounds: Vec<ContentDraftRoundsItem>,
-    /// The current caption and hashtags against the brief: mentions, hashtags, disclosure, prohibited claims.
+    /// The current version against the brief: mentions, hashtags, disclosure, prohibited claims (word for word, and by meaning where a reader is configured), length and frame.
     pub checks: Vec<ContentDraftChecksItem>,
     /// UUID.
     #[serde(rename = "publicationId")]
     pub publication_id: Option<String>,
+    /// The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile.
+    #[serde(rename = "postMatch")]
+    pub post_match: Option<ContentDraftPostMatch>,
     /// RFC 3339 timestamp.
     #[serde(rename = "submittedAt")]
     pub submitted_at: String,
@@ -1915,6 +2101,13 @@ pub struct ContentDraftRoundsItem {
     /// RFC 3339 timestamp.
     #[serde(rename = "submittedAt")]
     pub submitted_at: String,
+    /// Length of the video, as the upload stated it.
+    #[serde(rename = "durationSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub duration_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<i64>,
     /// One of: `approve`, `request_changes`, `reject`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decision: Option<String>,
@@ -1942,6 +2135,29 @@ pub struct ContentDraftRoundsItemCommentsItem {
 pub struct ContentDraftChecksItem {
     pub rule: String,
     pub ok: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ContentDraftPostMatch {
+    /// RFC 3339 timestamp.
+    #[serde(rename = "checkedAt")]
+    pub checked_at: String,
+    pub ok: bool,
+    pub problems: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsBulkReviewResponse {
+    pub results: Vec<DraftsBulkReviewResponseResultsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct DraftsBulkReviewResponseResultsItem {
+    /// UUID.
+    pub id: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -1998,6 +2214,9 @@ pub struct PublicationWithCreator {
     pub creator_username: String,
     #[serde(rename = "accountHandle")]
     pub account_handle: Option<String>,
+    /// In the library listing.
+    #[serde(rename = "campaignName", default, skip_serializing_if = "Option::is_none")]
+    pub campaign_name: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2216,6 +2435,16 @@ pub struct ConversionsListResponseTotals {
     /// Integer cents.
     #[serde(rename = "revenuePerAmbassadorCents")]
     pub revenue_per_ambassador_cents: Option<i64>,
+    /// Conversions that are a lead or a sign-up.
+    pub signups: i64,
+    /// Conversions that are a first payment; renewals are not counted.
+    pub purchases: i64,
+    /// All commissions of the campaign divided by its sign-ups; null without one.
+    #[serde(rename = "costPerSignupCents")]
+    pub cost_per_signup_cents: Option<i64>,
+    /// All commissions of the campaign divided by its purchases; null without one.
+    #[serde(rename = "costPerCustomerCents")]
+    pub cost_per_customer_cents: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2439,6 +2668,66 @@ pub struct CampaignsRefundResponse {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct Invoices {
+    pub credit: InvoicesCredit,
+    pub invoices: Vec<Invoice>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct InvoicesCredit {
+    /// Integer cents.
+    #[serde(rename = "limitCents")]
+    pub limit_cents: i64,
+    /// Integer cents.
+    #[serde(rename = "usedCents")]
+    pub used_cents: i64,
+    /// Integer cents.
+    #[serde(rename = "availableCents")]
+    pub available_cents: i64,
+    pub overdue: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct Invoice {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "orgId")]
+    pub org_id: String,
+    pub period: String,
+    #[serde(rename = "amountCents")]
+    pub amount_cents: i64,
+    pub currency: String,
+    pub lines: Vec<InvoiceLinesItem>,
+    /// One of: `open`, `paid`, `void`.
+    pub status: String,
+    pub provider: String,
+    #[serde(rename = "externalId")]
+    pub external_id: Option<String>,
+    #[serde(rename = "payUrl")]
+    pub pay_url: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "dueAt")]
+    pub due_at: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "paidAt")]
+    pub paid_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct InvoiceLinesItem {
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    pub name: String,
+    /// Negative when reversed earnings are credited back.
+    pub cents: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct DisputesListResponse {
     pub data: Vec<Dispute>,
     pub pagination: DisputesListResponsePagination,
@@ -2566,6 +2855,8 @@ pub struct CreatorSearchResult {
     pub categories: Vec<String>,
     #[serde(rename = "creatorTypes")]
     pub creator_types: Vec<String>,
+    /// Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it.
+    pub audience: Option<CreatorSearchResultAudience>,
     #[serde(rename = "socialAccounts")]
     pub social_accounts: Vec<SocialAccount>,
     #[serde(rename = "verifiedViews")]
@@ -2573,6 +2864,18 @@ pub struct CreatorSearchResult {
     /// One of: `prospect`, `contacted`, `interested`, `invitation_sent`, `registered`, `application_received`, `approved`, `active`, `inactive`.
     #[serde(rename = "pipelineStatus")]
     pub pipeline_status: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorSearchResultAudience {
+    /// Percent of the audience per country, five at most.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<BTreeMap<String, i64>>,
+    /// The largest age group. One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
+    #[serde(rename = "ageGroup", default, skip_serializing_if = "Option::is_none")]
+    pub age_group: Option<String>,
+    #[serde(rename = "femalePercent", default, skip_serializing_if = "Option::is_none")]
+    pub female_percent: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2991,6 +3294,13 @@ pub struct WebhooksListResponseItem {
     pub org_id: String,
     pub url: String,
     pub events: Vec<String>,
+    /// Failed attempts in a row; 25 pause the address.
+    pub failures: i64,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "disabledAt")]
+    pub disabled_at: Option<String>,
+    #[serde(rename = "disabledReason")]
+    pub disabled_reason: Option<String>,
     /// RFC 3339 timestamp.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -3005,6 +3315,13 @@ pub struct WebhookWithSecret {
     pub org_id: String,
     pub url: String,
     pub events: Vec<String>,
+    /// Failed attempts in a row; 25 pause the address.
+    pub failures: i64,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "disabledAt")]
+    pub disabled_at: Option<String>,
+    #[serde(rename = "disabledReason")]
+    pub disabled_reason: Option<String>,
     /// RFC 3339 timestamp.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -3013,9 +3330,83 @@ pub struct WebhookWithSecret {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhooksUpdateResponse {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "orgId")]
+    pub org_id: String,
+    pub url: String,
+    pub events: Vec<String>,
+    /// Failed attempts in a row; 25 pause the address.
+    pub failures: i64,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "disabledAt")]
+    pub disabled_at: Option<String>,
+    #[serde(rename = "disabledReason")]
+    pub disabled_reason: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct WebhooksDeleteResponse {
     /// Always `true`.
     pub deleted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhooksTestResponse {
+    pub ok: bool,
+    pub status: Option<i64>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WebhookDelivery {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "endpointId")]
+    pub endpoint_id: String,
+    #[serde(rename = "eventId")]
+    pub event_id: String,
+    #[serde(rename = "eventType")]
+    pub event_type: String,
+    pub attempts: i64,
+    pub status: Option<i64>,
+    pub error: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "deliveredAt")]
+    pub delivered_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct TestCreator {
+    /// UUID.
+    pub id: String,
+    pub username: String,
+    #[serde(rename = "displayName")]
+    pub display_name: String,
+    pub country: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    pub accounts: Vec<TestCreatorAccountsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct TestCreatorAccountsItem {
+    /// The socialAccountId of this creator on the platform. UUID.
+    pub id: String,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    pub handle: String,
+    pub followers: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -3623,6 +4014,9 @@ pub struct Organization {
     pub contact_email: Option<String>,
     #[serde(rename = "platformFeeBps")]
     pub platform_fee_bps: Option<i64>,
+    #[serde(rename = "creditLimitCents")]
+    pub credit_limit_cents: i64,
+    pub sandbox: bool,
     /// RFC 3339 timestamp.
     #[serde(rename = "verifiedAt")]
     pub verified_at: Option<String>,
@@ -3738,6 +4132,8 @@ pub struct CreatorProfile {
     pub creator_types: Vec<String>,
     #[serde(rename = "audienceNotes")]
     pub audience_notes: Option<String>,
+    /// Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it.
+    pub audience: Option<CreatorProfileAudience>,
     /// One of: `open`, `limited`, `unavailable`.
     pub availability: String,
     pub links: Vec<CreatorProfileLinksItem>,
@@ -3758,6 +4154,18 @@ pub struct CreatorProfile {
     pub created_at: String,
     #[serde(rename = "socialAccounts")]
     pub social_accounts: Vec<CreatorSocialAccount>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorProfileAudience {
+    /// Percent of the audience per country, five at most.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<BTreeMap<String, i64>>,
+    /// The largest age group. One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
+    #[serde(rename = "ageGroup", default, skip_serializing_if = "Option::is_none")]
+    pub age_group: Option<String>,
+    #[serde(rename = "femalePercent", default, skip_serializing_if = "Option::is_none")]
+    pub female_percent: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4317,6 +4725,15 @@ pub struct CreatorCampaignOfferBrief {
     /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
     /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
@@ -4459,6 +4876,15 @@ pub struct CreatorInvitationPreviewCampaignBrief {
     /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
     /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
@@ -4653,11 +5079,14 @@ pub struct CreatorDraft {
     pub status: String,
     /// Every version sent with the answer it got, oldest first; the last is the current one.
     pub rounds: Vec<CreatorDraftRoundsItem>,
-    /// The current caption and hashtags against the brief; fix what is not ok before the reviewer has to ask.
+    /// The current version against the brief; fix what is not ok before the reviewer has to ask.
     pub checks: Vec<CreatorDraftChecksItem>,
     /// UUID.
     #[serde(rename = "publicationId")]
     pub publication_id: Option<String>,
+    /// The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile.
+    #[serde(rename = "postMatch")]
+    pub post_match: Option<CreatorDraftPostMatch>,
     /// RFC 3339 timestamp.
     #[serde(rename = "submittedAt")]
     pub submitted_at: String,
@@ -4685,6 +5114,13 @@ pub struct CreatorDraftRoundsItem {
     /// RFC 3339 timestamp.
     #[serde(rename = "submittedAt")]
     pub submitted_at: String,
+    /// Length of the video, as the upload stated it.
+    #[serde(rename = "durationSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub duration_seconds: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<i64>,
     /// One of: `approve`, `request_changes`, `reject`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decision: Option<String>,
@@ -4713,6 +5149,15 @@ pub struct CreatorDraftRoundsItemCommentsItem {
 pub struct CreatorDraftChecksItem {
     pub rule: String,
     pub ok: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorDraftPostMatch {
+    /// RFC 3339 timestamp.
+    #[serde(rename = "checkedAt")]
+    pub checked_at: String,
+    pub ok: bool,
+    pub problems: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -5626,6 +6071,15 @@ pub struct PublicCampaignBrief {
     /// How long a clip should be, like 15 to 45 seconds.
     #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
     pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
     /// Captions, format, watermark and similar rules.
     #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
     pub editing_requirements: Option<String>,
@@ -5834,6 +6288,8 @@ pub struct PublicCreator {
     pub sections: Vec<String>,
     #[serde(rename = "audienceNotes")]
     pub audience_notes: Option<String>,
+    /// Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it.
+    pub audience: Option<PublicCreatorAudience>,
     pub links: Vec<PublicCreatorLinksItem>,
     pub portfolio: Vec<PublicCreatorPortfolioItem>,
     pub packages: Vec<PublicPackageSummary>,
@@ -5868,6 +6324,18 @@ pub struct PublicCreatorTrackRecord {
     /// Percent of reviewed publications that were approved.
     #[serde(rename = "approvalRate")]
     pub approval_rate: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct PublicCreatorAudience {
+    /// Percent of the audience per country, five at most.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<BTreeMap<String, i64>>,
+    /// The largest age group. One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
+    #[serde(rename = "ageGroup", default, skip_serializing_if = "Option::is_none")]
+    pub age_group: Option<String>,
+    #[serde(rename = "femalePercent", default, skip_serializing_if = "Option::is_none")]
+    pub female_percent: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -6101,22 +6569,39 @@ pub struct PublicationsListParams {
     pub limit: Option<i64>,
     pub offset: Option<i64>,
     /// UUID.
-    pub campaign_id: String,
+    pub campaign_id: Option<String>,
     /// One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`, `removed`, `unavailable`.
     pub status: Option<String>,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: Option<String>,
+    pub min_views: Option<i64>,
+    /// One of: `newest`, `views`.
+    pub sort: Option<String>,
 }
 
 impl PublicationsListParams {
     pub(crate) fn to_query(&self) -> Vec<(&'static str, String)> {
-        let mut q = vec![("campaignId", self.campaign_id.to_string())];
+        let mut q = vec![];
         if let Some(v) = &self.limit {
             q.push(("limit", v.to_string()));
         }
         if let Some(v) = &self.offset {
             q.push(("offset", v.to_string()));
         }
+        if let Some(v) = &self.campaign_id {
+            q.push(("campaignId", v.to_string()));
+        }
         if let Some(v) = &self.status {
             q.push(("status", v.to_string()));
+        }
+        if let Some(v) = &self.platform {
+            q.push(("platform", v.to_string()));
+        }
+        if let Some(v) = &self.min_views {
+            q.push(("minViews", v.to_string()));
+        }
+        if let Some(v) = &self.sort {
+            q.push(("sort", v.to_string()));
         }
         q
     }
@@ -6291,6 +6776,8 @@ pub struct CreatorsSearchParams {
     pub max_followers: Option<i64>,
     pub verified_followers_only: Option<bool>,
     pub country: Option<String>,
+    pub audience_country: Option<String>,
+    pub min_audience_percent: Option<i64>,
     pub language: Option<String>,
     pub verified: Option<bool>,
     pub min_verified_views: Option<i64>,
@@ -6322,6 +6809,12 @@ impl CreatorsSearchParams {
         }
         if let Some(v) = &self.country {
             q.push(("country", v.to_string()));
+        }
+        if let Some(v) = &self.audience_country {
+            q.push(("audienceCountry", v.to_string()));
+        }
+        if let Some(v) = &self.min_audience_percent {
+            q.push(("minAudiencePercent", v.to_string()));
         }
         if let Some(v) = &self.language {
             q.push(("language", v.to_string()));
@@ -6355,6 +6848,22 @@ pub struct RulesListParams {
 impl RulesListParams {
     pub(crate) fn to_query(&self) -> Vec<(&'static str, String)> {
         let q = vec![("campaignId", self.campaign_id.to_string())];
+        q
+    }
+}
+
+/// Query parameters of `webhooks.deliveries.list`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct WebhooksDeliveriesListParams {
+    pub limit: Option<i64>,
+}
+
+impl WebhooksDeliveriesListParams {
+    pub(crate) fn to_query(&self) -> Vec<(&'static str, String)> {
+        let mut q = vec![];
+        if let Some(v) = &self.limit {
+            q.push(("limit", v.to_string()));
+        }
         q
     }
 }
