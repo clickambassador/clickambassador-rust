@@ -666,6 +666,21 @@ pub(crate) const DRAFTS_REJECT: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const DRAFTS_BULK_REVIEW: Operation = Operation {
+    id: "drafts.bulk_review",
+    method: "POST",
+    path: "/api/v1/drafts/bulk-review",
+    audience: "business",
+    scopes: &["publications:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const PUBLICATIONS_LIST: Operation = Operation {
     id: "publications.list",
     method: "GET",
@@ -841,6 +856,21 @@ pub(crate) const CAMPAIGNS_REFUND: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: true,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const INVOICES_LIST: Operation = Operation {
+    id: "invoices.list",
+    method: "GET",
+    path: "/api/v1/invoices",
+    audience: "business",
+    scopes: &["finance:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
     dry_run: false,
     public: false,
     pagination: Pagination::None,
@@ -1281,6 +1311,21 @@ pub(crate) const WEBHOOKS_CREATE: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const WEBHOOKS_UPDATE: Operation = Operation {
+    id: "webhooks.update",
+    method: "PATCH",
+    path: "/api/v1/webhooks/{id}",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const WEBHOOKS_DELETE: Operation = Operation {
     id: "webhooks.delete",
     method: "DELETE",
@@ -1290,6 +1335,141 @@ pub(crate) const WEBHOOKS_DELETE: Operation = Operation {
     mutates: true,
     idempotent: true,
     destructive: true,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const WEBHOOKS_ROTATE_SECRET: Operation = Operation {
+    id: "webhooks.rotate_secret",
+    method: "POST",
+    path: "/api/v1/webhooks/{id}/rotate-secret",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const WEBHOOKS_TEST: Operation = Operation {
+    id: "webhooks.test",
+    method: "POST",
+    path: "/api/v1/webhooks/{id}/test",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const WEBHOOKS_DELIVERIES_LIST: Operation = Operation {
+    id: "webhooks.deliveries.list",
+    method: "GET",
+    path: "/api/v1/webhooks/{id}/deliveries",
+    audience: "business",
+    scopes: &["organization:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SANDBOX_CREATORS_LIST: Operation = Operation {
+    id: "sandbox.creators.list",
+    method: "GET",
+    path: "/api/v1/sandbox/creators",
+    audience: "business",
+    scopes: &["campaigns:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SANDBOX_CREATORS_CREATE: Operation = Operation {
+    id: "sandbox.creators.create",
+    method: "POST",
+    path: "/api/v1/sandbox/creators",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SANDBOX_JOIN: Operation = Operation {
+    id: "sandbox.join",
+    method: "POST",
+    path: "/api/v1/sandbox/join",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SANDBOX_DRAFTS_SUBMIT: Operation = Operation {
+    id: "sandbox.drafts.submit",
+    method: "POST",
+    path: "/api/v1/sandbox/drafts",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SANDBOX_PUBLICATIONS_SUBMIT: Operation = Operation {
+    id: "sandbox.publications.submit",
+    method: "POST",
+    path: "/api/v1/sandbox/publications",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SANDBOX_PUBLICATIONS_SET_VIEWS: Operation = Operation {
+    id: "sandbox.publications.set_views",
+    method: "POST",
+    path: "/api/v1/sandbox/publications/{id}/views",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
     money_movement: false,
     dry_run: false,
     public: false,
@@ -3382,6 +3562,7 @@ pub const OPERATIONS: &[Operation] = &[
     DRAFTS_APPROVE,
     DRAFTS_REQUEST_CHANGES,
     DRAFTS_REJECT,
+    DRAFTS_BULK_REVIEW,
     PUBLICATIONS_LIST,
     PUBLICATIONS_REVIEW,
     PUBLICATIONS_GET,
@@ -3394,6 +3575,7 @@ pub const OPERATIONS: &[Operation] = &[
     CAMPAIGNS_BUDGET_GET,
     CAMPAIGNS_FUND,
     CAMPAIGNS_REFUND,
+    INVOICES_LIST,
     DISPUTES_LIST,
     DISPUTES_OPEN,
     DISPUTES_GET,
@@ -3423,7 +3605,17 @@ pub const OPERATIONS: &[Operation] = &[
     RULES_DELETE,
     WEBHOOKS_LIST,
     WEBHOOKS_CREATE,
+    WEBHOOKS_UPDATE,
     WEBHOOKS_DELETE,
+    WEBHOOKS_ROTATE_SECRET,
+    WEBHOOKS_TEST,
+    WEBHOOKS_DELIVERIES_LIST,
+    SANDBOX_CREATORS_LIST,
+    SANDBOX_CREATORS_CREATE,
+    SANDBOX_JOIN,
+    SANDBOX_DRAFTS_SUBMIT,
+    SANDBOX_PUBLICATIONS_SUBMIT,
+    SANDBOX_PUBLICATIONS_SET_VIEWS,
     ASSETS_LIST,
     ASSETS_CREATE,
     ASSETS_UPLOAD_URL,

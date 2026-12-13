@@ -69,6 +69,11 @@ impl Client {
         Payouts { client: self }
     }
 
+    /// Operations under `invoices`.
+    pub fn invoices(&self) -> Invoices<'_> {
+        Invoices { client: self }
+    }
+
     /// Operations under `disputes`.
     pub fn disputes(&self) -> Disputes<'_> {
         Disputes { client: self }
@@ -107,6 +112,11 @@ impl Client {
     /// Operations under `webhooks`.
     pub fn webhooks(&self) -> Webhooks<'_> {
         Webhooks { client: self }
+    }
+
+    /// Operations under `sandbox`.
+    pub fn sandbox(&self) -> Sandbox<'_> {
+        Sandbox { client: self }
     }
 
     /// Operations under `assets`.
@@ -756,7 +766,7 @@ impl<'a> Invitations<'a> {
 
     /// Invite creators, an email address, or create an open link.
     ///
-    /// Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
+    /// Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of another of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered invitation is sent again by itself. Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
     ///
     /// Operation `invitations.create`: `POST /api/v1/invitations`. Needs: organization token, scope `invitations:write`.
     pub fn create(&self, body: &models::InvitationsCreateBody) -> Request<'a, models::InvitationsCreateResponse> {
@@ -835,6 +845,15 @@ impl<'a> Drafts<'a> {
     pub fn reject(&self, id: &str, body: &models::DraftsRejectBody) -> Request<'a, models::ContentDraft> {
         Request::new(self.client, &operations::DRAFTS_REJECT).path_param("id", id).json_body(body).data()
     }
+
+    /// Give several drafts the same answer.
+    ///
+    /// Approves, sends back or rejects up to 100 pending drafts of the organization in one call, with one note for all (required unless approving). Each draft is answered by itself: `results` says which went through and why another did not (already answered, the revision limit); an id that is not one of the organization's drafts fails the whole call with 404. Approving pays a campaign's sample fee where one is set.
+    ///
+    /// Operation `drafts.bulk_review`: `POST /api/v1/drafts/bulk-review`. Needs: organization token, scope `publications:write`.
+    pub fn bulk_review(&self, body: &models::DraftsBulkReviewBody) -> Request<'a, models::DraftsBulkReviewResponse> {
+        Request::new(self.client, &operations::DRAFTS_BULK_REVIEW).json_body(body).data()
+    }
 }
 
 /// Operations under `publications`.
@@ -849,9 +868,9 @@ impl<'a> Publications<'a> {
         PublicationsMetrics { client: self.client }
     }
 
-    /// List the publications submitted to a clipping campaign.
+    /// List the clips creators posted: one campaign's, or the organization's whole library.
     ///
-    /// Every clip creators submitted to one clipping campaign, with its views, what it has earned and who posted it. Filter by status: `submitted` and `pending_verification` are waiting for review. Reads only.
+    /// With `campaignId`: every clip submitted to that clipping campaign, oldest first, with its views, what it has earned and who posted it. Without it: the organization's clip library across all campaigns, newest first, or most viewed first with `sort=views`. Filter by status (`submitted` and `pending_verification` are waiting for review), platform and `minViews`. Reads only.
     ///
     /// Operation `publications.list`: `GET /api/v1/publications`. Needs: organization token, scope `publications:read`.
     /// Call `.paginate()` to walk every page.
@@ -911,7 +930,7 @@ impl<'a> Conversions<'a> {
 
     /// Referral results of an ambassador campaign, per ambassador.
     ///
-    /// Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals plus one row per ambassador with their referral link and code. A null count means the program's platform does not report it. Reads only.
+    /// Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals (with what a sign-up and a paying customer cost in commission) plus one row per ambassador with their referral link and code. A null count means the program's platform does not report it. Reads only.
     ///
     /// Operation `conversions.list`: `GET /api/v1/conversions`. Needs: organization token, scope `conversions:read`.
     /// Call `.paginate()` to walk every page.
@@ -981,6 +1000,23 @@ impl<'a> Payouts<'a> {
     /// Call `.paginate()` to walk every page.
     pub fn list(&self, params: models::PayoutsListParams) -> Request<'a, models::PayoutsListResponse> {
         Request::new(self.client, &operations::PAYOUTS_LIST).query(params.to_query())
+    }
+}
+
+/// Operations under `invoices`.
+#[derive(Debug, Clone, Copy)]
+pub struct Invoices<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> Invoices<'a> {
+    /// The organization's invoices and its credit.
+    ///
+    /// For campaigns on invoiced funding (`config.funding.mode` postpaid): `credit` is the limit Click Ambassador gave the organization, what its invoiced campaigns use of it and what is free for a new budget; `overdue` true blocks publishing and budget raises. `invoices` are the monthly bills, newest first, each with its spend per campaign (`lines`), due date and, when it can be paid online, `payUrl`. An invoice past its due date pauses the running invoiced campaigns. Reads only.
+    ///
+    /// Operation `invoices.list`: `GET /api/v1/invoices`. Needs: organization token, scope `finance:read`.
+    pub fn list(&self) -> Request<'a, models::Invoices> {
+        Request::new(self.client, &operations::INVOICES_LIST).data()
     }
 }
 
@@ -1396,6 +1432,11 @@ pub struct Webhooks<'a> {
 }
 
 impl<'a> Webhooks<'a> {
+    /// Operations under `webhooks.deliveries`.
+    pub fn deliveries(&self) -> WebhooksDeliveries<'a> {
+        WebhooksDeliveries { client: self.client }
+    }
+
     /// The addresses the organization's events are sent to.
     ///
     /// Every webhook address with the event types it receives (an empty list means all). The signing secret is shown only when the address is created. Reads only.
@@ -1414,6 +1455,15 @@ impl<'a> Webhooks<'a> {
         Request::new(self.client, &operations::WEBHOOKS_CREATE).json_body(body).data()
     }
 
+    /// Change, pause or resume a webhook address.
+    ///
+    /// Another https address, other event types (an empty list means all), or `enabled`: false pauses the address, true resumes it and starts its failure count again. An address is paused by itself after 25 failed attempts in a row (`disabledAt`, `disabledReason`); events that happened while it was paused are not sent later.
+    ///
+    /// Operation `webhooks.update`: `PATCH /api/v1/webhooks/{id}`. Needs: organization token, scope `organization:write`.
+    pub fn update(&self, id: &str, body: &models::WebhooksUpdateBody) -> Request<'a, models::WebhooksUpdateResponse> {
+        Request::new(self.client, &operations::WEBHOOKS_UPDATE).path_param("id", id).json_body(body).data()
+    }
+
     /// Stop sending events to an address.
     ///
     /// Removes the address; events already queued for it are dropped. 404 when it is not the organization's.
@@ -1422,6 +1472,142 @@ impl<'a> Webhooks<'a> {
     /// Destructive: deletes or irreversibly ends something.
     pub fn delete(&self, id: &str) -> Request<'a, models::WebhooksDeleteResponse> {
         Request::new(self.client, &operations::WEBHOOKS_DELETE).path_param("id", id).data()
+    }
+
+    /// Replace a webhook address's signing secret.
+    ///
+    /// The answer carries the new secret, once. The old one stops verifying immediately, so update the receiver straight away.
+    ///
+    /// Operation `webhooks.rotate_secret`: `POST /api/v1/webhooks/{id}/rotate-secret`. Needs: organization token, scope `organization:write`.
+    pub fn rotate_secret(&self, id: &str) -> Request<'a, models::WebhookWithSecret> {
+        Request::new(self.client, &operations::WEBHOOKS_ROTATE_SECRET).path_param("id", id).data()
+    }
+
+    /// Send a test event to a webhook address.
+    ///
+    /// Posts `{id, type: "webhook.test", data}` to the address now, signed like every delivery, and answers with what came back: `ok` (a 2xx status), `status`, or `error` when the address did not answer. Works on a paused address too; it is not counted as a delivery or a failure.
+    ///
+    /// Operation `webhooks.test`: `POST /api/v1/webhooks/{id}/test`. Needs: organization token, scope `organization:write`.
+    pub fn test(&self, id: &str) -> Request<'a, models::WebhooksTestResponse> {
+        Request::new(self.client, &operations::WEBHOOKS_TEST).path_param("id", id).data()
+    }
+}
+
+/// Operations under `webhooks.deliveries`.
+#[derive(Debug, Clone, Copy)]
+pub struct WebhooksDeliveries<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> WebhooksDeliveries<'a> {
+    /// What was sent to a webhook address and what came back.
+    ///
+    /// The last deliveries to the address, newest first: the event, how many attempts it took, the last HTTP status or error, and when it was delivered (null: not yet, it is being retried or was given up). Kept 30 days. Reads only.
+    ///
+    /// Operation `webhooks.deliveries.list`: `GET /api/v1/webhooks/{id}/deliveries`. Needs: organization token, scope `organization:read`.
+    pub fn list(&self, id: &str, params: models::WebhooksDeliveriesListParams) -> Request<'a, Vec<models::WebhookDelivery>> {
+        Request::new(self.client, &operations::WEBHOOKS_DELIVERIES_LIST).path_param("id", id).query(params.to_query()).data()
+    }
+}
+
+/// Operations under `sandbox`.
+#[derive(Debug, Clone, Copy)]
+pub struct Sandbox<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> Sandbox<'a> {
+    /// Operations under `sandbox.creators`.
+    pub fn creators(&self) -> SandboxCreators<'a> {
+        SandboxCreators { client: self.client }
+    }
+
+    /// Operations under `sandbox.drafts`.
+    pub fn drafts(&self) -> SandboxDrafts<'a> {
+        SandboxDrafts { client: self.client }
+    }
+
+    /// Operations under `sandbox.publications`.
+    pub fn publications(&self) -> SandboxPublications<'a> {
+        SandboxPublications { client: self.client }
+    }
+
+    /// A test creator joins a campaign.
+    ///
+    /// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.campaigns.join does for a real creator: joins an open campaign, applies to one that takes applications (answer it with participations.approve), or accepts the invitation you sent it (invitations.create with its id) on an invite-only one. Eligibility is enforced. In an ambassador campaign the participation carries the creator's `referralCode` and `referralUrl`: report customers for it with conversions.report.
+    ///
+    /// Operation `sandbox.join`: `POST /api/v1/sandbox/join`. Needs: organization token, scope `campaigns:write`.
+    pub fn join(&self, body: &models::SandboxJoinBody) -> Request<'a, models::Participation> {
+        Request::new(self.client, &operations::SANDBOX_JOIN).json_body(body).data()
+    }
+}
+
+/// Operations under `sandbox.creators`.
+#[derive(Debug, Clone, Copy)]
+pub struct SandboxCreators<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> SandboxCreators<'a> {
+    /// The sandbox organization's test creators.
+    ///
+    /// Test creators with their account on each platform. Empty outside a sandbox organization. Reads only.
+    ///
+    /// Operation `sandbox.creators.list`: `GET /api/v1/sandbox/creators`. Needs: organization token, scope `campaigns:read`.
+    pub fn list(&self) -> Request<'a, Vec<models::TestCreator>> {
+        Request::new(self.client, &operations::SANDBOX_CREATORS_LIST).data()
+    }
+
+    /// Make a test creator.
+    ///
+    /// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. A creator that exists only in this sandbox: no login, hidden from every directory and search, never paid. It has a verified account on each platform asked for (all five when `accounts` is absent), so eligibility rules about platforms, followers and country can be tried from both sides. 50 at most.
+    ///
+    /// Operation `sandbox.creators.create`: `POST /api/v1/sandbox/creators`. Needs: organization token, scope `campaigns:write`.
+    pub fn create(&self, body: &models::SandboxCreatorsCreateBody) -> Request<'a, models::TestCreator> {
+        Request::new(self.client, &operations::SANDBOX_CREATORS_CREATE).json_body(body).data()
+    }
+}
+
+/// Operations under `sandbox.drafts`.
+#[derive(Debug, Clone, Copy)]
+pub struct SandboxDrafts<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> SandboxDrafts<'a> {
+    /// A test creator sends a draft for approval.
+    ///
+    /// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.drafts.submit does for a real creator, in a campaign whose `approval.content` is first_post or every_post. The draft is checked against the brief and waits in drafts.list for drafts.approve, drafts.request_changes or drafts.reject.
+    ///
+    /// Operation `sandbox.drafts.submit`: `POST /api/v1/sandbox/drafts`. Needs: organization token, scope `campaigns:write`.
+    pub fn submit(&self, body: &models::SandboxDraftsSubmitBody) -> Request<'a, models::ContentDraft> {
+        Request::new(self.client, &operations::SANDBOX_DRAFTS_SUBMIT).json_body(body).data()
+    }
+}
+
+/// Operations under `sandbox.publications`.
+#[derive(Debug, Clone, Copy)]
+pub struct SandboxPublications<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> SandboxPublications<'a> {
+    /// A test creator posts a clip with a number of views.
+    ///
+    /// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.publications.submit does for a real creator, with a made-up address on the platform, followed by a view count as the platform would report it: the clip is verified and its earnings are computed from the campaign's terms (rates, thresholds, caps, limits, budget), in test money. Where the campaign asks for an approved draft, pass its `draftId`. Change the views later with sandbox.publications.set_views.
+    ///
+    /// Operation `sandbox.publications.submit`: `POST /api/v1/sandbox/publications`. Needs: organization token, scope `campaigns:write`.
+    pub fn submit(&self, body: &models::SandboxPublicationsSubmitBody) -> Request<'a, models::Publication> {
+        Request::new(self.client, &operations::SANDBOX_PUBLICATIONS_SUBMIT).json_body(body).data()
+    }
+
+    /// Set what the platform reports for a sandbox clip.
+    ///
+    /// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. The clip's total views as of now, settled as a real metrics sync is: more views earn more, within the campaign's terms. `removed: true` takes the post down, which withdraws its earnings when the campaign's `keepUpDays` has not passed.
+    ///
+    /// Operation `sandbox.publications.set_views`: `POST /api/v1/sandbox/publications/{id}/views`. Needs: organization token, scope `campaigns:write`.
+    pub fn set_views(&self, id: &str, body: &models::SandboxPublicationsSetViewsBody) -> Request<'a, models::Publication> {
+        Request::new(self.client, &operations::SANDBOX_PUBLICATIONS_SET_VIEWS).path_param("id", id).json_body(body).data()
     }
 }
 
