@@ -69,7 +69,7 @@ pub fn check_all(r: &Value, b: &Value) {
     check::<Envelope<DraftsBulkReviewResponse>>("response", "drafts.bulk_review", &r["drafts.bulk_review"]);
     check::<DraftsBulkReviewBody>("body", "drafts.bulk_review", &b["drafts.bulk_review"]);
     check::<PublicationsListResponse>("response", "publications.list", &r["publications.list"]);
-    check::<Envelope<Publication>>("response", "publications.review", &r["publications.review"]);
+    check::<Envelope<PublicationsReviewResponse>>("response", "publications.review", &r["publications.review"]);
     check::<PublicationsReviewBody>("body", "publications.review", &b["publications.review"]);
     check::<Envelope<PublicationDetail>>("response", "publications.get", &r["publications.get"]);
     check::<Envelope<PublicationsMetricsRecordResponse>>("response", "publications.metrics.record", &r["publications.metrics.record"]);
@@ -138,9 +138,9 @@ pub fn check_all(r: &Value, b: &Value) {
     check::<SandboxJoinBody>("body", "sandbox.join", &b["sandbox.join"]);
     check::<Envelope<ContentDraft>>("response", "sandbox.drafts.submit", &r["sandbox.drafts.submit"]);
     check::<SandboxDraftsSubmitBody>("body", "sandbox.drafts.submit", &b["sandbox.drafts.submit"]);
-    check::<Envelope<Publication>>("response", "sandbox.publications.submit", &r["sandbox.publications.submit"]);
+    check::<Envelope<SandboxPublicationsSubmitResponse>>("response", "sandbox.publications.submit", &r["sandbox.publications.submit"]);
     check::<SandboxPublicationsSubmitBody>("body", "sandbox.publications.submit", &b["sandbox.publications.submit"]);
-    check::<Envelope<Publication>>("response", "sandbox.publications.set_views", &r["sandbox.publications.set_views"]);
+    check::<Envelope<SandboxPublicationsSetViewsResponse>>("response", "sandbox.publications.set_views", &r["sandbox.publications.set_views"]);
     check::<SandboxPublicationsSetViewsBody>("body", "sandbox.publications.set_views", &b["sandbox.publications.set_views"]);
     check::<AssetsListResponse>("response", "assets.list", &r["assets.list"]);
     check::<Envelope<Asset>>("response", "assets.create", &r["assets.create"]);
@@ -194,6 +194,9 @@ pub fn check_all(r: &Value, b: &Value) {
     check::<Envelope<CampaignDefaults>>("response", "organization.campaign_defaults.get", &r["organization.campaign_defaults.get"]);
     check::<Envelope<CampaignDefaults>>("response", "organization.campaign_defaults.update", &r["organization.campaign_defaults.update"]);
     check::<OrganizationCampaignDefaultsUpdateBody>("body", "organization.campaign_defaults.update", &b["organization.campaign_defaults.update"]);
+    check::<Envelope<OrganizationAiKeySetResponse>>("response", "organization.ai_key.set", &r["organization.ai_key.set"]);
+    check::<OrganizationAiKeySetBody>("body", "organization.ai_key.set", &b["organization.ai_key.set"]);
+    check::<Envelope<OrganizationAiKeyRemoveResponse>>("response", "organization.ai_key.remove", &r["organization.ai_key.remove"]);
     check::<Envelope<Vec<Brand>>>("response", "brands.list", &r["brands.list"]);
     check::<Envelope<Brand>>("response", "brands.create", &r["brands.create"]);
     check::<BrandsCreateBody>("body", "brands.create", &b["brands.create"]);
@@ -260,11 +263,13 @@ pub fn check_all(r: &Value, b: &Value) {
     check::<Envelope<CreatorUpload>>("response", "creator.uploads.create", &r["creator.uploads.create"]);
     check::<CreatorUploadsCreateBody>("body", "creator.uploads.create", &b["creator.uploads.create"]);
     check::<CreatorPublicationsListResponse>("response", "creator.publications.list", &r["creator.publications.list"]);
-    check::<Envelope<CreatorPublicationRow>>("response", "creator.publications.submit", &r["creator.publications.submit"]);
+    check::<Envelope<CreatorPublicationsSubmitResponse>>("response", "creator.publications.submit", &r["creator.publications.submit"]);
     check::<CreatorPublicationsSubmitBody>("body", "creator.publications.submit", &b["creator.publications.submit"]);
     check::<Envelope<CreatorPublication>>("response", "creator.publications.get", &r["creator.publications.get"]);
-    check::<Envelope<CreatorPublicationRow>>("response", "creator.publications.update", &r["creator.publications.update"]);
+    check::<Envelope<CreatorPublicationsUpdateResponse>>("response", "creator.publications.update", &r["creator.publications.update"]);
     check::<CreatorPublicationsUpdateBody>("body", "creator.publications.update", &b["creator.publications.update"]);
+    check::<Envelope<CreatorPublicationsAdCodeSetResponse>>("response", "creator.publications.ad_code.set", &r["creator.publications.ad_code.set"]);
+    check::<CreatorPublicationsAdCodeSetBody>("body", "creator.publications.ad_code.set", &b["creator.publications.ad_code.set"]);
     check::<Envelope<CreatorOverview>>("response", "creator.analytics.overview.get", &r["creator.analytics.overview.get"]);
     check::<Envelope<Vec<CreatorAnalyticsTimeseriesGetResponseItem>>>("response", "creator.analytics.timeseries.get", &r["creator.analytics.timeseries.get"]);
     check::<Envelope<CreatorPerformance>>("response", "creator.analytics.performance.get", &r["creator.analytics.performance.get"]);

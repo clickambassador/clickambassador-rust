@@ -371,7 +371,7 @@ pub struct InvitationsCreateBody {
     /// UUID.
     #[serde(rename = "campaignId")]
     pub campaign_id: String,
-    /// One of several shapes (`kind: "creators"`, `kind: "email"`, `kind: "emails"`, `kind: "list"`, `kind: "campaign"`, `kind: "open"`); see the API reference.
+    /// One of several shapes (`kind: "creators"`, `kind: "email"`, `kind: "emails"`, `kind: "list"`, `kind: "campaign"`, `kind: "handles"`, `kind: "open"`); see the API reference.
     pub target: Value,
     /// A personal note in the invitation. {name}, {username}, {campaign} and {brand} are filled in for each creator.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -991,6 +991,13 @@ pub struct OrganizationCampaignDefaultsUpdateBodyEligibility {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct OrganizationAiKeySetBody {
+    /// An Anthropic API key (sk-ant-...), from console.anthropic.com.
+    #[serde(rename = "apiKey")]
+    pub api_key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct BrandsCreateBody {
     pub name: String,
     /// URI.
@@ -1286,6 +1293,9 @@ pub struct CreatorPublicationsSubmitBody {
     /// A link that supports the submission, such as an analytics screenshot. URI.
     #[serde(rename = "evidenceUrl", default, skip_serializing_if = "Option::is_none")]
     pub evidence_url: Option<String>,
+    /// Which of the brief's `angles` the clip takes; must be one of them when the brief lists any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angle: Option<String>,
     /// The approved draft this clip was made from. Required when the campaign approves every publication first, or the creator's first one (422 says so). UUID.
     #[serde(rename = "draftId", default, skip_serializing_if = "Option::is_none")]
     pub draft_id: Option<String>,
@@ -1298,6 +1308,12 @@ pub struct CreatorPublicationsUpdateBody {
     /// URI.
     #[serde(rename = "evidenceUrl", default, skip_serializing_if = "Option::is_none")]
     pub evidence_url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorPublicationsAdCodeSetBody {
+    /// The code exactly as the platform shows it; null withdraws it.
+    pub code: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2016,6 +2032,9 @@ pub struct Invitation {
     #[serde(rename = "creatorId")]
     pub creator_id: Option<String>,
     pub email: Option<String>,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: Option<String>,
+    pub handle: Option<String>,
     pub message: Option<String>,
     #[serde(rename = "followUpDays")]
     pub follow_up_days: Vec<i64>,
@@ -2144,6 +2163,9 @@ pub struct ContentDraftPostMatch {
     pub checked_at: String,
     pub ok: bool,
     pub problems: Vec<String>,
+    /// The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link to a page and not a video file; absent where the platform gives no pictures. One of: `match`, `differ`, `unread`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frames: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2208,6 +2230,17 @@ pub struct PublicationWithCreator {
     pub last_synced_at: Option<String>,
     #[serde(rename = "syncError")]
     pub sync_error: Option<String>,
+    /// Which of the brief's angles the clip takes, when the creator said.
+    pub angle: Option<String>,
+    /// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on.
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube). UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
     #[serde(rename = "creatorName")]
     pub creator_name: String,
     #[serde(rename = "creatorUsername")]
@@ -2217,10 +2250,33 @@ pub struct PublicationWithCreator {
     /// In the library listing.
     #[serde(rename = "campaignName", default, skip_serializing_if = "Option::is_none")]
     pub campaign_name: Option<String>,
+    /// In the library listing: the currency of `settledCents`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    /// In the library listing: the file of the approved draft the clip was made from, the clean copy to download; null when the campaign did not review drafts.
+    #[serde(rename = "downloadUrl", default, skip_serializing_if = "Option::is_none")]
+    pub download_url: Option<String>,
+    /// In the library listing: what the organization may do with the clip under the campaign's `config.rights`; null when the campaign asks for nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rights: Option<PublicationWithCreatorRights>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct Publication {
+pub struct PublicationWithCreatorRights {
+    #[serde(rename = "organicRepost")]
+    pub organic_repost: bool,
+    #[serde(rename = "paidAds")]
+    pub paid_ads: bool,
+    /// When the rights end; null: for as long as the clip is online. RFC 3339 timestamp.
+    pub until: Option<String>,
+    pub expired: bool,
+    /// Whether the creator has given the ad code (the code itself is `adCode`).
+    #[serde(rename = "adCode")]
+    pub ad_code: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct PublicationsReviewResponse {
     /// UUID.
     pub id: String,
     /// UUID.
@@ -2261,6 +2317,17 @@ pub struct Publication {
     pub last_synced_at: Option<String>,
     #[serde(rename = "syncError")]
     pub sync_error: Option<String>,
+    /// Which of the brief's angles the clip takes, when the creator said.
+    pub angle: Option<String>,
+    /// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on.
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube). UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2305,6 +2372,17 @@ pub struct PublicationDetail {
     pub last_synced_at: Option<String>,
     #[serde(rename = "syncError")]
     pub sync_error: Option<String>,
+    /// Which of the brief's angles the clip takes, when the creator said.
+    pub angle: Option<String>,
+    /// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on.
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube). UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
     #[serde(rename = "campaignName")]
     pub campaign_name: String,
     pub currency: String,
@@ -2871,6 +2949,9 @@ pub struct CreatorSearchResultAudience {
     /// Percent of the audience per country, five at most.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countries: Option<BTreeMap<String, i64>>,
+    /// Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator. Always `"youtube"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified: Option<String>,
     /// The largest age group. One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
     #[serde(rename = "ageGroup", default, skip_serializing_if = "Option::is_none")]
     pub age_group: Option<String>,
@@ -3407,6 +3488,116 @@ pub struct TestCreatorAccountsItem {
     pub platform: String,
     pub handle: String,
     pub followers: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxPublicationsSubmitResponse {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "participationId")]
+    pub participation_id: String,
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// UUID.
+    #[serde(rename = "socialAccountId")]
+    pub social_account_id: Option<String>,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    pub url: String,
+    #[serde(rename = "normalizedUrl")]
+    pub normalized_url: String,
+    pub description: Option<String>,
+    #[serde(rename = "evidenceUrl")]
+    pub evidence_url: Option<String>,
+    /// One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`, `removed`, `unavailable`.
+    pub status: String,
+    #[serde(rename = "reviewNote")]
+    pub review_note: Option<String>,
+    pub views: i64,
+    #[serde(rename = "settledCents")]
+    pub settled_cents: i64,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "verifiedAt")]
+    pub verified_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "lastSyncedAt")]
+    pub last_synced_at: Option<String>,
+    #[serde(rename = "syncError")]
+    pub sync_error: Option<String>,
+    /// Which of the brief's angles the clip takes, when the creator said.
+    pub angle: Option<String>,
+    /// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on.
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube). UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct SandboxPublicationsSetViewsResponse {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "participationId")]
+    pub participation_id: String,
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// UUID.
+    #[serde(rename = "socialAccountId")]
+    pub social_account_id: Option<String>,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    pub url: String,
+    #[serde(rename = "normalizedUrl")]
+    pub normalized_url: String,
+    pub description: Option<String>,
+    #[serde(rename = "evidenceUrl")]
+    pub evidence_url: Option<String>,
+    /// One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`, `removed`, `unavailable`.
+    pub status: String,
+    #[serde(rename = "reviewNote")]
+    pub review_note: Option<String>,
+    pub views: i64,
+    #[serde(rename = "settledCents")]
+    pub settled_cents: i64,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "verifiedAt")]
+    pub verified_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "lastSyncedAt")]
+    pub last_synced_at: Option<String>,
+    #[serde(rename = "syncError")]
+    pub sync_error: Option<String>,
+    /// Which of the brief's angles the clip takes, when the creator said.
+    pub angle: Option<String>,
+    /// The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on.
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube). UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4026,6 +4217,9 @@ pub struct Organization {
     /// RFC 3339 timestamp.
     #[serde(rename = "createdAt")]
     pub created_at: String,
+    /// Whether the organization has saved its own Anthropic API key (organization.ai_key.set); the key itself is never returned.
+    #[serde(rename = "aiKeySet")]
+    pub ai_key_set: bool,
     /// One of: `owner`, `admin`, `campaign_manager`, `recruiter`, `analyst`, `finance`, `viewer`.
     pub role: String,
     /// From public reviews by creators; null without any.
@@ -4072,6 +4266,16 @@ pub struct CampaignDefaultsEligibility {
     pub require_verified_account: Option<bool>,
     #[serde(rename = "requireApproval", default, skip_serializing_if = "Option::is_none")]
     pub require_approval: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct OrganizationAiKeySetResponse {
+    pub configured: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct OrganizationAiKeyRemoveResponse {
+    pub configured: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4161,6 +4365,9 @@ pub struct CreatorProfileAudience {
     /// Percent of the audience per country, five at most.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countries: Option<BTreeMap<String, i64>>,
+    /// Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator. Always `"youtube"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified: Option<String>,
     /// The largest age group. One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
     #[serde(rename = "ageGroup", default, skip_serializing_if = "Option::is_none")]
     pub age_group: Option<String>,
@@ -5158,6 +5365,9 @@ pub struct CreatorDraftPostMatch {
     pub checked_at: String,
     pub ok: bool,
     pub problems: Vec<String>,
+    /// The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link to a page and not a video file; absent where the platform gives no pictures. One of: `match`, `differ`, `unread`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frames: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -5220,11 +5430,36 @@ pub struct CreatorPublication {
     pub last_synced_at: Option<String>,
     #[serde(rename = "syncError")]
     pub sync_error: Option<String>,
+    pub angle: Option<String>,
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile. UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
     #[serde(rename = "campaignName")]
     pub campaign_name: String,
     pub currency: String,
+    /// What the business may do with the clip beyond the creator's own post (the campaign's `config.rights`); null when the campaign asks for nothing.
+    pub rights: Option<CreatorPublicationRights>,
     /// View counts over time, oldest first.
     pub history: Vec<CreatorPublicationHistoryItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorPublicationRights {
+    #[serde(rename = "organicRepost")]
+    pub organic_repost: bool,
+    #[serde(rename = "paidAds")]
+    pub paid_ads: bool,
+    /// When the rights end; null: for as long as the clip is online. RFC 3339 timestamp.
+    pub until: Option<String>,
+    pub expired: bool,
+    /// Whether the creator has given the ad code.
+    #[serde(rename = "adCode")]
+    pub ad_code: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -5240,7 +5475,7 @@ pub struct CreatorPublicationHistoryItem {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct CreatorPublicationRow {
+pub struct CreatorPublicationsSubmitResponse {
     /// UUID.
     pub id: String,
     /// UUID.
@@ -5282,6 +5517,123 @@ pub struct CreatorPublicationRow {
     pub last_synced_at: Option<String>,
     #[serde(rename = "syncError")]
     pub sync_error: Option<String>,
+    pub angle: Option<String>,
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile. UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorPublicationsUpdateResponse {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "participationId")]
+    pub participation_id: String,
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// UUID.
+    #[serde(rename = "socialAccountId")]
+    pub social_account_id: Option<String>,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    pub url: String,
+    #[serde(rename = "normalizedUrl")]
+    pub normalized_url: String,
+    pub description: Option<String>,
+    #[serde(rename = "evidenceUrl")]
+    pub evidence_url: Option<String>,
+    /// One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`, `removed`, `unavailable`.
+    pub status: String,
+    #[serde(rename = "reviewNote")]
+    pub review_note: Option<String>,
+    pub views: i64,
+    /// Gross amount this publication has put into the earnings ledger so far.
+    #[serde(rename = "settledCents")]
+    pub settled_cents: i64,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "verifiedAt")]
+    pub verified_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "lastSyncedAt")]
+    pub last_synced_at: Option<String>,
+    #[serde(rename = "syncError")]
+    pub sync_error: Option<String>,
+    pub angle: Option<String>,
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile. UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CreatorPublicationsAdCodeSetResponse {
+    /// UUID.
+    pub id: String,
+    /// UUID.
+    #[serde(rename = "participationId")]
+    pub participation_id: String,
+    /// UUID.
+    #[serde(rename = "campaignId")]
+    pub campaign_id: String,
+    /// UUID.
+    #[serde(rename = "creatorId")]
+    pub creator_id: String,
+    /// UUID.
+    #[serde(rename = "socialAccountId")]
+    pub social_account_id: Option<String>,
+    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
+    pub platform: String,
+    pub url: String,
+    #[serde(rename = "normalizedUrl")]
+    pub normalized_url: String,
+    pub description: Option<String>,
+    #[serde(rename = "evidenceUrl")]
+    pub evidence_url: Option<String>,
+    /// One of: `submitted`, `pending_verification`, `verified`, `rejected`, `restricted`, `removed`, `unavailable`.
+    pub status: String,
+    #[serde(rename = "reviewNote")]
+    pub review_note: Option<String>,
+    pub views: i64,
+    /// Gross amount this publication has put into the earnings ledger so far.
+    #[serde(rename = "settledCents")]
+    pub settled_cents: i64,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "submittedAt")]
+    pub submitted_at: String,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "verifiedAt")]
+    pub verified_at: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "lastSyncedAt")]
+    pub last_synced_at: Option<String>,
+    #[serde(rename = "syncError")]
+    pub sync_error: Option<String>,
+    pub angle: Option<String>,
+    #[serde(rename = "adCode")]
+    pub ad_code: Option<String>,
+    /// RFC 3339 timestamp.
+    #[serde(rename = "adCodeAt")]
+    pub ad_code_at: Option<String>,
+    /// Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile. UUID.
+    #[serde(rename = "duplicateOfId")]
+    pub duplicate_of_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -6331,6 +6683,9 @@ pub struct PublicCreatorAudience {
     /// Percent of the audience per country, five at most.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countries: Option<BTreeMap<String, i64>>,
+    /// Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator. Always `"youtube"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified: Option<String>,
     /// The largest age group. One of: `13-17`, `18-24`, `25-34`, `35-44`, `45+`.
     #[serde(rename = "ageGroup", default, skip_serializing_if = "Option::is_none")]
     pub age_group: Option<String>,
@@ -6574,6 +6929,9 @@ pub struct PublicationsListParams {
     pub status: Option<String>,
     /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
     pub platform: Option<String>,
+    /// UUID.
+    pub creator_id: Option<String>,
+    pub angle: Option<String>,
     pub min_views: Option<i64>,
     /// One of: `newest`, `views`.
     pub sort: Option<String>,
@@ -6596,6 +6954,12 @@ impl PublicationsListParams {
         }
         if let Some(v) = &self.platform {
             q.push(("platform", v.to_string()));
+        }
+        if let Some(v) = &self.creator_id {
+            q.push(("creatorId", v.to_string()));
+        }
+        if let Some(v) = &self.angle {
+            q.push(("angle", v.to_string()));
         }
         if let Some(v) = &self.min_views {
             q.push(("minViews", v.to_string()));

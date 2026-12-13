@@ -1986,6 +1986,36 @@ pub(crate) const ORGANIZATION_CAMPAIGN_DEFAULTS_UPDATE: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const ORGANIZATION_AI_KEY_SET: Operation = Operation {
+    id: "organization.ai_key.set",
+    method: "PUT",
+    path: "/api/v1/organization/ai-key",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ORGANIZATION_AI_KEY_REMOVE: Operation = Operation {
+    id: "organization.ai_key.remove",
+    method: "DELETE",
+    path: "/api/v1/organization/ai-key",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: true,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const BRANDS_LIST: Operation = Operation {
     id: "brands.list",
     method: "GET",
@@ -2755,6 +2785,21 @@ pub(crate) const CREATOR_PUBLICATIONS_UPDATE: Operation = Operation {
     id: "creator.publications.update",
     method: "PATCH",
     path: "/api/v1/creator/publications/{id}",
+    audience: "creator",
+    scopes: &["content:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_PUBLICATIONS_AD_CODE_SET: Operation = Operation {
+    id: "creator.publications.ad_code.set",
+    method: "PUT",
+    path: "/api/v1/creator/publications/{id}/ad-code",
     audience: "creator",
     scopes: &["content:write"],
     mutates: true,
@@ -3650,6 +3695,8 @@ pub const OPERATIONS: &[Operation] = &[
     ORGANIZATION_PAGE_UPDATE,
     ORGANIZATION_CAMPAIGN_DEFAULTS_GET,
     ORGANIZATION_CAMPAIGN_DEFAULTS_UPDATE,
+    ORGANIZATION_AI_KEY_SET,
+    ORGANIZATION_AI_KEY_REMOVE,
     BRANDS_LIST,
     BRANDS_CREATE,
     BRANDS_UPDATE,
@@ -3702,6 +3749,7 @@ pub const OPERATIONS: &[Operation] = &[
     CREATOR_PUBLICATIONS_SUBMIT,
     CREATOR_PUBLICATIONS_GET,
     CREATOR_PUBLICATIONS_UPDATE,
+    CREATOR_PUBLICATIONS_AD_CODE_SET,
     CREATOR_ANALYTICS_OVERVIEW_GET,
     CREATOR_ANALYTICS_TIMESERIES_GET,
     CREATOR_ANALYTICS_PERFORMANCE_GET,

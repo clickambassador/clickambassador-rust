@@ -756,7 +756,7 @@ pub struct Invitations<'a> {
 impl<'a> Invitations<'a> {
     /// List a campaign's invitations.
     ///
-    /// Invitations sent for one campaign: to creators, to email addresses, and open links, with their status. `token` is the secret part of the invitation link. Reads only.
+    /// Invitations sent for one campaign: to creators, to email addresses, to social handles (`platform` and `handle`), and open links, with their status. `token` is the secret part of the invitation link (https://clickambassador.com/invite/{token}). Reads only.
     ///
     /// Operation `invitations.list`: `GET /api/v1/invitations`. Needs: organization token, scope `invitations:read`.
     /// Call `.paginate()` to walk every page.
@@ -884,7 +884,7 @@ impl<'a> Publications<'a> {
     ///
     /// Operation `publications.review`: `POST /api/v1/publications/{id}/review`. Needs: organization token, scope `publications:write`, scope `money:write`.
     /// Moves money: also needs `money:write` and counts against the token's daily cap.
-    pub fn review(&self, id: &str, body: &models::PublicationsReviewBody) -> Request<'a, models::Publication> {
+    pub fn review(&self, id: &str, body: &models::PublicationsReviewBody) -> Request<'a, models::PublicationsReviewResponse> {
         Request::new(self.client, &operations::PUBLICATIONS_REVIEW).path_param("id", id).json_body(body).data()
     }
 
@@ -1597,7 +1597,7 @@ impl<'a> SandboxPublications<'a> {
     /// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.publications.submit does for a real creator, with a made-up address on the platform, followed by a view count as the platform would report it: the clip is verified and its earnings are computed from the campaign's terms (rates, thresholds, caps, limits, budget), in test money. Where the campaign asks for an approved draft, pass its `draftId`. Change the views later with sandbox.publications.set_views.
     ///
     /// Operation `sandbox.publications.submit`: `POST /api/v1/sandbox/publications`. Needs: organization token, scope `campaigns:write`.
-    pub fn submit(&self, body: &models::SandboxPublicationsSubmitBody) -> Request<'a, models::Publication> {
+    pub fn submit(&self, body: &models::SandboxPublicationsSubmitBody) -> Request<'a, models::SandboxPublicationsSubmitResponse> {
         Request::new(self.client, &operations::SANDBOX_PUBLICATIONS_SUBMIT).json_body(body).data()
     }
 
@@ -1606,7 +1606,7 @@ impl<'a> SandboxPublications<'a> {
     /// Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. The clip's total views as of now, settled as a real metrics sync is: more views earn more, within the campaign's terms. `removed: true` takes the post down, which withdraws its earnings when the campaign's `keepUpDays` has not passed.
     ///
     /// Operation `sandbox.publications.set_views`: `POST /api/v1/sandbox/publications/{id}/views`. Needs: organization token, scope `campaigns:write`.
-    pub fn set_views(&self, id: &str, body: &models::SandboxPublicationsSetViewsBody) -> Request<'a, models::Publication> {
+    pub fn set_views(&self, id: &str, body: &models::SandboxPublicationsSetViewsBody) -> Request<'a, models::SandboxPublicationsSetViewsResponse> {
         Request::new(self.client, &operations::SANDBOX_PUBLICATIONS_SET_VIEWS).path_param("id", id).json_body(body).data()
     }
 }
@@ -1999,6 +1999,11 @@ impl<'a> Organization<'a> {
         OrganizationCampaignDefaults { client: self.client }
     }
 
+    /// Operations under `organization.ai_key`.
+    pub fn ai_key(&self) -> OrganizationAiKey<'a> {
+        OrganizationAiKey { client: self.client }
+    }
+
     /// The token's organization.
     ///
     /// The organization's profile and public company page (tagline, cover, accent colour, links, featured campaign), its platform fee in basis points when it has its own, whether it is verified or suspended, the token holder's role and its public rating. Reads only.
@@ -2058,6 +2063,33 @@ impl<'a> OrganizationCampaignDefaults<'a> {
     /// Operation `organization.campaign_defaults.update`: `PUT /api/v1/organization/campaign-defaults`. Needs: organization token, scope `organization:write`.
     pub fn update(&self, body: &models::OrganizationCampaignDefaultsUpdateBody) -> Request<'a, models::CampaignDefaults> {
         Request::new(self.client, &operations::ORGANIZATION_CAMPAIGN_DEFAULTS_UPDATE).json_body(body).data()
+    }
+}
+
+/// Operations under `organization.ai_key`.
+#[derive(Debug, Clone, Copy)]
+pub struct OrganizationAiKey<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> OrganizationAiKey<'a> {
+    /// Save the organization's own Anthropic API key.
+    ///
+    /// AI features run on the organization's own Anthropic key, never on one of ours: with a key saved, a creator's draft is also read for prohibited claims made in other words, and Anthropic bills the key's owner for those few calls. Without a key the drafts are still checked word for word. The key is checked with Anthropic first (a wrong one is refused with `invalid`), stored encrypted, replaces any earlier key and is never returned: organization.get only says `aiKeySet`. Needs a member who manages the organization.
+    ///
+    /// Operation `organization.ai_key.set`: `PUT /api/v1/organization/ai-key`. Needs: organization token, scope `organization:write`.
+    pub fn set(&self, body: &models::OrganizationAiKeySetBody) -> Request<'a, models::OrganizationAiKeySetResponse> {
+        Request::new(self.client, &operations::ORGANIZATION_AI_KEY_SET).json_body(body).data()
+    }
+
+    /// Remove the organization's Anthropic API key.
+    ///
+    /// Deletes the stored key. From then on drafts are checked for prohibited claims word for word only, and nothing more is billed to the key. Checks already made stay on their drafts.
+    ///
+    /// Operation `organization.ai_key.remove`: `DELETE /api/v1/organization/ai-key`. Needs: organization token, scope `organization:write`.
+    /// Destructive: deletes or irreversibly ends something.
+    pub fn remove(&self) -> Request<'a, models::OrganizationAiKeyRemoveResponse> {
+        Request::new(self.client, &operations::ORGANIZATION_AI_KEY_REMOVE).data()
     }
 }
 
@@ -2794,6 +2826,11 @@ pub struct CreatorPublications<'a> {
 }
 
 impl<'a> CreatorPublications<'a> {
+    /// Operations under `creator.publications.ad_code`.
+    pub fn ad_code(&self) -> CreatorPublicationsAdCode<'a> {
+        CreatorPublicationsAdCode { client: self.client }
+    }
+
     /// The creator's submitted publications with their views.
     ///
     /// Every clip the creator submitted, newest first: status, the reviewer's note, latest views, what it has earned and its view history. Filter by campaign or status. Reads only.
@@ -2810,7 +2847,7 @@ impl<'a> CreatorPublications<'a> {
     ///
     /// Operation `creator.publications.submit`: `POST /api/v1/creator/publications`. Needs: creator token, scope `content:write`.
     /// Supports `.dry_run(true)`.
-    pub fn submit(&self, body: &models::CreatorPublicationsSubmitBody) -> Request<'a, models::CreatorPublicationRow, DryRun> {
+    pub fn submit(&self, body: &models::CreatorPublicationsSubmitBody) -> Request<'a, models::CreatorPublicationsSubmitResponse, DryRun> {
         Request::new(self.client, &operations::CREATOR_PUBLICATIONS_SUBMIT).json_body(body).data()
     }
 
@@ -2828,8 +2865,25 @@ impl<'a> CreatorPublications<'a> {
     /// Replaces the description or evidence link of a submission that is still under review and puts it back in the business's review queue. A publication that was verified or rejected can no longer be changed (409); open a dispute instead.
     ///
     /// Operation `creator.publications.update`: `PATCH /api/v1/creator/publications/{id}`. Needs: creator token, scope `content:write`.
-    pub fn update(&self, id: &str, body: &models::CreatorPublicationsUpdateBody) -> Request<'a, models::CreatorPublicationRow> {
+    pub fn update(&self, id: &str, body: &models::CreatorPublicationsUpdateBody) -> Request<'a, models::CreatorPublicationsUpdateResponse> {
         Request::new(self.client, &operations::CREATOR_PUBLICATIONS_UPDATE).path_param("id", id).json_body(body).data()
+    }
+}
+
+/// Operations under `creator.publications.ad_code`.
+#[derive(Debug, Clone, Copy)]
+pub struct CreatorPublicationsAdCode<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> CreatorPublicationsAdCode<'a> {
+    /// Give the brand the ad code of a clip, or withdraw it.
+    ///
+    /// In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings, Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`; send null to withdraw it. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no money.
+    ///
+    /// Operation `creator.publications.ad_code.set`: `PUT /api/v1/creator/publications/{id}/ad-code`. Needs: creator token, scope `content:write`.
+    pub fn set(&self, id: &str, body: &models::CreatorPublicationsAdCodeSetBody) -> Request<'a, models::CreatorPublicationsAdCodeSetResponse> {
+        Request::new(self.client, &operations::CREATOR_PUBLICATIONS_AD_CODE_SET).path_param("id", id).json_body(body).data()
     }
 }
 
