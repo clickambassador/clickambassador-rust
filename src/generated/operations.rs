@@ -1341,6 +1341,36 @@ pub(crate) const EXPORTS_BUCKET_REMOVE: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const EXPORTS_BIGQUERY_SET: Operation = Operation {
+    id: "exports.bigquery.set",
+    method: "PUT",
+    path: "/api/v1/exports/bigquery",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const EXPORTS_BIGQUERY_REMOVE: Operation = Operation {
+    id: "exports.bigquery.remove",
+    method: "DELETE",
+    path: "/api/v1/exports/bigquery",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: true,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const CREATORS_SEARCH: Operation = Operation {
     id: "creators.search",
     method: "GET",
@@ -2521,7 +2551,7 @@ pub(crate) const ORGANIZATION_VERIFICATION_START: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: true,
+    dry_run: false,
     public: false,
     pagination: Pagination::None,
 };
@@ -2875,51 +2905,6 @@ pub(crate) const SOCIAL_ACCOUNTS_VERIFICATION_CHECK: Operation = Operation {
     id: "social_accounts.verification.check",
     method: "POST",
     path: "/api/v1/creator/social-accounts/{id}/verification/check",
-    audience: "creator",
-    scopes: &["profile:write"],
-    mutates: true,
-    idempotent: true,
-    destructive: false,
-    money_movement: false,
-    dry_run: false,
-    public: false,
-    pagination: Pagination::None,
-};
-
-pub(crate) const SOCIAL_ACCOUNTS_MESSAGE_CODE_SEND: Operation = Operation {
-    id: "social_accounts.message_code.send",
-    method: "POST",
-    path: "/api/v1/creator/social-accounts/{id}/message-code",
-    audience: "creator",
-    scopes: &["profile:write"],
-    mutates: true,
-    idempotent: false,
-    destructive: false,
-    money_movement: false,
-    dry_run: false,
-    public: false,
-    pagination: Pagination::None,
-};
-
-pub(crate) const SOCIAL_ACCOUNTS_MESSAGE_CODE_CONFIRM: Operation = Operation {
-    id: "social_accounts.message_code.confirm",
-    method: "POST",
-    path: "/api/v1/creator/social-accounts/{id}/message-code/confirm",
-    audience: "creator",
-    scopes: &["profile:write"],
-    mutates: true,
-    idempotent: true,
-    destructive: false,
-    money_movement: false,
-    dry_run: false,
-    public: false,
-    pagination: Pagination::None,
-};
-
-pub(crate) const SOCIAL_ACCOUNTS_CONNECT_START: Operation = Operation {
-    id: "social_accounts.connect.start",
-    method: "POST",
-    path: "/api/v1/creator/social-accounts/connect",
     audience: "creator",
     scopes: &["profile:write"],
     mutates: true,
@@ -4297,6 +4282,8 @@ pub const OPERATIONS: &[Operation] = &[
     EXPORTS_CREATE,
     EXPORTS_BUCKET_SET,
     EXPORTS_BUCKET_REMOVE,
+    EXPORTS_BIGQUERY_SET,
+    EXPORTS_BIGQUERY_REMOVE,
     CREATORS_SEARCH,
     CREATORS_GET,
     CREATORS_NOTES_UPDATE,
@@ -4400,9 +4387,6 @@ pub const OPERATIONS: &[Operation] = &[
     SOCIAL_ACCOUNTS_REMOVE,
     SOCIAL_ACCOUNTS_VERIFICATION_START,
     SOCIAL_ACCOUNTS_VERIFICATION_CHECK,
-    SOCIAL_ACCOUNTS_MESSAGE_CODE_SEND,
-    SOCIAL_ACCOUNTS_MESSAGE_CODE_CONFIRM,
-    SOCIAL_ACCOUNTS_CONNECT_START,
     SAVED_ANSWERS_LIST,
     SAVED_ANSWERS_CREATE,
     SAVED_ANSWERS_UPDATE,
