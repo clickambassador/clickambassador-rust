@@ -133,6 +133,9 @@ pub fn check_all(r: &Value, b: &Value) {
     check::<Envelope<ReportingSettings>>("response", "exports.bucket.set", &r["exports.bucket.set"]);
     check::<ExportsBucketSetBody>("body", "exports.bucket.set", &b["exports.bucket.set"]);
     check::<Envelope<ReportingSettings>>("response", "exports.bucket.remove", &r["exports.bucket.remove"]);
+    check::<Envelope<ReportingSettings>>("response", "exports.bigquery.set", &r["exports.bigquery.set"]);
+    check::<ExportsBigquerySetBody>("body", "exports.bigquery.set", &b["exports.bigquery.set"]);
+    check::<Envelope<ReportingSettings>>("response", "exports.bigquery.remove", &r["exports.bigquery.remove"]);
     check::<CreatorsSearchResponse>("response", "creators.search", &r["creators.search"]);
     check::<Envelope<CreatorRecord>>("response", "creators.get", &r["creators.get"]);
     check::<Envelope<CreatorRelationship>>("response", "creators.notes.update", &r["creators.notes.update"]);
@@ -282,11 +285,6 @@ pub fn check_all(r: &Value, b: &Value) {
     check::<Envelope<SocialAccountsRemoveResponse>>("response", "social_accounts.remove", &r["social_accounts.remove"]);
     check::<Envelope<SocialAccountsVerificationStartResponse>>("response", "social_accounts.verification.start", &r["social_accounts.verification.start"]);
     check::<Envelope<SocialAccountsVerificationCheckResponse>>("response", "social_accounts.verification.check", &r["social_accounts.verification.check"]);
-    check::<Envelope<SocialAccountsMessageCodeSendResponse>>("response", "social_accounts.message_code.send", &r["social_accounts.message_code.send"]);
-    check::<Envelope<SocialAccountsMessageCodeConfirmResponse>>("response", "social_accounts.message_code.confirm", &r["social_accounts.message_code.confirm"]);
-    check::<SocialAccountsMessageCodeConfirmBody>("body", "social_accounts.message_code.confirm", &b["social_accounts.message_code.confirm"]);
-    check::<Envelope<SocialAccountsConnectStartResponse>>("response", "social_accounts.connect.start", &r["social_accounts.connect.start"]);
-    check::<SocialAccountsConnectStartBody>("body", "social_accounts.connect.start", &b["social_accounts.connect.start"]);
     check::<Envelope<Vec<CreatorSavedAnswer>>>("response", "saved_answers.list", &r["saved_answers.list"]);
     check::<Envelope<Vec<CreatorSavedAnswer>>>("response", "saved_answers.create", &r["saved_answers.create"]);
     check::<SavedAnswersCreateBody>("body", "saved_answers.create", &b["saved_answers.create"]);

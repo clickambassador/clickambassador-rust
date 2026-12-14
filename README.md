@@ -6,7 +6,7 @@ creator-distribution marketplace: businesses run clipping campaigns (paid per ve
 the dashboard is one typed method here.
 
 - Async on `reqwest` + `tokio`; a `blocking` feature for programs without a runtime.
-- All 206 operations, generated from the API's OpenAPI document (version 1.0.0, vendored in `openapi/openapi.json`).
+- All 279 operations, generated from the API's OpenAPI document (version 1.0.0, vendored in `openapi/openapi.json`).
 - Retries, idempotency keys, typed errors, pagination and dry runs built in.
 - Money is integer cents (`i64`) everywhere. Never floats.
 
@@ -18,7 +18,7 @@ Today, from GitHub:
 
 ```toml
 [dependencies]
-clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.1" }
+clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.2" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -128,7 +128,7 @@ let body = client.request("campaigns.get").path_param("id", id).await?;   // ser
 ### Blocking
 
 ```toml
-clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.1", features = ["blocking"] }
+clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.2", features = ["blocking"] }
 ```
 
 ```rust
@@ -243,7 +243,7 @@ attaches it to a GitHub Release and publishes to crates.io when it can:
 
 Without either, the publish step is skipped with a notice and the release still succeeds.
 
-Verify a release artifact: `gh attestation verify clickambassador-0.1.1.crate --repo clickambassador/clickambassador-rust`.
+Verify a release artifact: `gh attestation verify clickambassador-0.1.2.crate --repo clickambassador/clickambassador-rust`.
 
 ## Links
 
