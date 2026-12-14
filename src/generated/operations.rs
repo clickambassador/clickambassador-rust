@@ -166,7 +166,22 @@ pub(crate) const CAMPAIGNS_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CAMPAIGNS_DIFF: Operation = Operation {
+    id: "campaigns.diff",
+    method: "POST",
+    path: "/api/v1/campaigns/{id}/diff",
+    audience: "business",
+    scopes: &["campaigns:read"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -196,7 +211,7 @@ pub(crate) const CAMPAIGNS_PAUSE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -246,6 +261,51 @@ pub(crate) const CAMPAIGNS_PROGRAM_CHECK: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const CAMPAIGNS_TERMS_UPDATE: Operation = Operation {
+    id: "campaigns.terms.update",
+    method: "POST",
+    path: "/api/v1/campaigns/{id}/terms",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CAMPAIGNS_TERMS_LIST: Operation = Operation {
+    id: "campaigns.terms.list",
+    method: "GET",
+    path: "/api/v1/campaigns/{id}/terms",
+    audience: "business",
+    scopes: &["campaigns:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CAMPAIGNS_REFERRAL_LINK: Operation = Operation {
+    id: "campaigns.referral.link",
+    method: "POST",
+    path: "/api/v1/campaigns/{id}/referral",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const CAMPAIGNS_RESUME: Operation = Operation {
     id: "campaigns.resume",
     method: "POST",
@@ -256,7 +316,7 @@ pub(crate) const CAMPAIGNS_RESUME: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -271,7 +331,7 @@ pub(crate) const CAMPAIGNS_COMPLETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -286,7 +346,22 @@ pub(crate) const CAMPAIGNS_CANCEL: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CAMPAIGNS_CLONE: Operation = Operation {
+    id: "campaigns.clone",
+    method: "POST",
+    path: "/api/v1/campaigns/{id}/clone",
+    audience: "business",
+    scopes: &["campaigns:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -301,7 +376,7 @@ pub(crate) const CAMPAIGNS_ARCHIVE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -331,7 +406,7 @@ pub(crate) const CAMPAIGNS_LISTING_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -421,7 +496,7 @@ pub(crate) const PARTICIPATIONS_APPROVE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -436,7 +511,7 @@ pub(crate) const PARTICIPATIONS_REJECT: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -451,7 +526,7 @@ pub(crate) const PARTICIPATIONS_SUSPEND: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -466,7 +541,7 @@ pub(crate) const PARTICIPATIONS_REINSTATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -481,7 +556,22 @@ pub(crate) const PARTICIPATIONS_COMPLETE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const PARTICIPATIONS_SHORTLIST_SET: Operation = Operation {
+    id: "participations.shortlist.set",
+    method: "PUT",
+    path: "/api/v1/participations/{id}/shortlist",
+    audience: "business",
+    scopes: &["participations:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -496,7 +586,7 @@ pub(crate) const PARTICIPATIONS_TAGS_SET: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -511,7 +601,7 @@ pub(crate) const PARTICIPATIONS_TERMS_SET: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: true,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -527,6 +617,51 @@ pub(crate) const PARTICIPATIONS_ACTIVITY_BONUS_PAY: Operation = Operation {
     destructive: false,
     money_movement: true,
     dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const RATE_CARDS_LIST: Operation = Operation {
+    id: "rate_cards.list",
+    method: "GET",
+    path: "/api/v1/rate-cards",
+    audience: "business",
+    scopes: &["organization:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const RATE_CARDS_SAVE: Operation = Operation {
+    id: "rate_cards.save",
+    method: "PUT",
+    path: "/api/v1/rate-cards/{rateCardId}",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const RATE_CARDS_DELETE: Operation = Operation {
+    id: "rate_cards.delete",
+    method: "DELETE",
+    path: "/api/v1/rate-cards/{rateCardId}",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: true,
+    money_movement: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -556,7 +691,7 @@ pub(crate) const INVITATIONS_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -571,7 +706,7 @@ pub(crate) const INVITATIONS_REVOKE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -584,6 +719,21 @@ pub(crate) const INVITATIONS_RESEND: Operation = Operation {
     scopes: &["invitations:write"],
     mutates: true,
     idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const INVITATIONS_STATS: Operation = Operation {
+    id: "invitations.stats",
+    method: "GET",
+    path: "/api/v1/invitations/stats",
+    audience: "business",
+    scopes: &["invitations:read"],
+    mutates: false,
+    idempotent: true,
     destructive: false,
     money_movement: false,
     dry_run: false,
@@ -631,7 +781,7 @@ pub(crate) const DRAFTS_APPROVE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -646,7 +796,7 @@ pub(crate) const DRAFTS_REQUEST_CHANGES: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -661,7 +811,7 @@ pub(crate) const DRAFTS_REJECT: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -676,7 +826,7 @@ pub(crate) const DRAFTS_BULK_REVIEW: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -696,6 +846,51 @@ pub(crate) const PUBLICATIONS_LIST: Operation = Operation {
     pagination: Pagination::Offset,
 };
 
+pub(crate) const PUBLICATIONS_BY_ANGLE: Operation = Operation {
+    id: "publications.by_angle",
+    method: "GET",
+    path: "/api/v1/publications/by-angle",
+    audience: "business",
+    scopes: &["publications:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const PUBLICATIONS_AD_CODES_LIST: Operation = Operation {
+    id: "publications.ad_codes.list",
+    method: "GET",
+    path: "/api/v1/publications/ad-codes",
+    audience: "business",
+    scopes: &["publications:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const PUBLICATIONS_AD_CODE_MARK_USED: Operation = Operation {
+    id: "publications.ad_code.mark_used",
+    method: "PUT",
+    path: "/api/v1/publications/{id}/ad-code/used",
+    audience: "business",
+    scopes: &["publications:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const PUBLICATIONS_REVIEW: Operation = Operation {
     id: "publications.review",
     method: "POST",
@@ -706,7 +901,7 @@ pub(crate) const PUBLICATIONS_REVIEW: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: true,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -726,6 +921,21 @@ pub(crate) const PUBLICATIONS_GET: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const PUBLICATIONS_VIEWS_APPROVE: Operation = Operation {
+    id: "publications.views.approve",
+    method: "POST",
+    path: "/api/v1/publications/{id}/views/approve",
+    audience: "business",
+    scopes: &["publications:write", "money:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: true,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const PUBLICATIONS_METRICS_RECORD: Operation = Operation {
     id: "publications.metrics.record",
     method: "POST",
@@ -736,7 +946,7 @@ pub(crate) const PUBLICATIONS_METRICS_RECORD: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: true,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -846,6 +1056,21 @@ pub(crate) const CAMPAIGNS_FUND: Operation = Operation {
     pagination: Pagination::None,
 };
 
+pub(crate) const CAMPAIGNS_BUDGET_LOWER: Operation = Operation {
+    id: "campaigns.budget.lower",
+    method: "POST",
+    path: "/api/v1/campaigns/{id}/budget/lower",
+    audience: "business",
+    scopes: &["finance:write", "money:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: true,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
 pub(crate) const CAMPAIGNS_REFUND: Operation = Operation {
     id: "campaigns.refund",
     method: "POST",
@@ -901,7 +1126,7 @@ pub(crate) const DISPUTES_OPEN: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -912,6 +1137,36 @@ pub(crate) const DISPUTES_GET: Operation = Operation {
     path: "/api/v1/disputes/{id}",
     audience: "business",
     scopes: &["finance:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ANALYTICS_CAMPAIGN_FUNNEL_GET: Operation = Operation {
+    id: "analytics.campaign.funnel.get",
+    method: "GET",
+    path: "/api/v1/analytics/campaigns/{id}/funnel",
+    audience: "business",
+    scopes: &["analytics:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ANALYTICS_CAMPAIGN_CLIPS_GET: Operation = Operation {
+    id: "analytics.campaign.clips.get",
+    method: "GET",
+    path: "/api/v1/analytics/campaigns/{id}/clips",
+    audience: "business",
+    scopes: &["analytics:read"],
     mutates: false,
     idempotent: true,
     destructive: false,
@@ -947,6 +1202,141 @@ pub(crate) const ANALYTICS_ORGANIZATION_GET: Operation = Operation {
     destructive: false,
     money_movement: false,
     dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const REPORTS_CAMPAIGNS_GET: Operation = Operation {
+    id: "reports.campaigns.get",
+    method: "GET",
+    path: "/api/v1/reports/campaigns",
+    audience: "business",
+    scopes: &["analytics:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const REPORTS_SETTINGS_GET: Operation = Operation {
+    id: "reports.settings.get",
+    method: "GET",
+    path: "/api/v1/reports/settings",
+    audience: "business",
+    scopes: &["organization:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const REPORTS_SCHEDULE_SET: Operation = Operation {
+    id: "reports.schedule.set",
+    method: "PUT",
+    path: "/api/v1/reports/schedule",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const REPORTS_DIGEST_SET: Operation = Operation {
+    id: "reports.digest.set",
+    method: "PUT",
+    path: "/api/v1/reports/digest",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const REPORTS_DIGEST_TEST: Operation = Operation {
+    id: "reports.digest.test",
+    method: "POST",
+    path: "/api/v1/reports/digest/test",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const EXPORTS_GET: Operation = Operation {
+    id: "exports.get",
+    method: "GET",
+    path: "/api/v1/exports/{dataset}",
+    audience: "business",
+    scopes: &["analytics:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const EXPORTS_CREATE: Operation = Operation {
+    id: "exports.create",
+    method: "POST",
+    path: "/api/v1/exports",
+    audience: "business",
+    scopes: &["analytics:read"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const EXPORTS_BUCKET_SET: Operation = Operation {
+    id: "exports.bucket.set",
+    method: "PUT",
+    path: "/api/v1/exports/bucket",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const EXPORTS_BUCKET_REMOVE: Operation = Operation {
+    id: "exports.bucket.remove",
+    method: "DELETE",
+    path: "/api/v1/exports/bucket",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: true,
+    money_movement: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -991,7 +1381,7 @@ pub(crate) const CREATORS_NOTES_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1006,7 +1396,7 @@ pub(crate) const CREATORS_PIPELINE_SET: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1021,7 +1411,7 @@ pub(crate) const CREATORS_SAVE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1081,7 +1471,7 @@ pub(crate) const CREATOR_LISTS_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1111,7 +1501,7 @@ pub(crate) const CREATOR_LISTS_RENAME: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1126,7 +1516,7 @@ pub(crate) const CREATOR_LISTS_DELETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1141,7 +1531,7 @@ pub(crate) const CREATOR_LISTS_MEMBERS_ADD: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1156,7 +1546,7 @@ pub(crate) const CREATOR_LISTS_MEMBERS_REMOVE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1186,7 +1576,7 @@ pub(crate) const SAVED_SEARCHES_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1201,7 +1591,7 @@ pub(crate) const SAVED_SEARCHES_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1216,7 +1606,142 @@ pub(crate) const SAVED_SEARCHES_DELETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATORS_SIMILAR: Operation = Operation {
+    id: "creators.similar",
+    method: "GET",
+    path: "/api/v1/similar-creators",
+    audience: "business",
+    scopes: &["creators:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
     dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_FIELDS_LIST: Operation = Operation {
+    id: "creator_fields.list",
+    method: "GET",
+    path: "/api/v1/creator-fields",
+    audience: "business",
+    scopes: &["creators:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_FIELDS_SET: Operation = Operation {
+    id: "creator_fields.set",
+    method: "PUT",
+    path: "/api/v1/creator-fields",
+    audience: "business",
+    scopes: &["creators:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: true,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_TASKS_LIST: Operation = Operation {
+    id: "creator_tasks.list",
+    method: "GET",
+    path: "/api/v1/creator-tasks",
+    audience: "business",
+    scopes: &["creators:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_TASKS_CREATE: Operation = Operation {
+    id: "creator_tasks.create",
+    method: "POST",
+    path: "/api/v1/creator-tasks",
+    audience: "business",
+    scopes: &["creators:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_TASKS_UPDATE: Operation = Operation {
+    id: "creator_tasks.update",
+    method: "PATCH",
+    path: "/api/v1/creator-tasks/{id}",
+    audience: "business",
+    scopes: &["creators:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_TASKS_DELETE: Operation = Operation {
+    id: "creator_tasks.delete",
+    method: "DELETE",
+    path: "/api/v1/creator-tasks/{id}",
+    audience: "business",
+    scopes: &["creators:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: true,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATORS_EXPORT: Operation = Operation {
+    id: "creators.export",
+    method: "GET",
+    path: "/api/v1/creators-export",
+    audience: "business",
+    scopes: &["creators:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATORS_IMPORT: Operation = Operation {
+    id: "creators.import",
+    method: "POST",
+    path: "/api/v1/creators-import",
+    audience: "business",
+    scopes: &["creators:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1246,7 +1771,7 @@ pub(crate) const RULES_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1261,7 +1786,7 @@ pub(crate) const RULES_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1276,7 +1801,7 @@ pub(crate) const RULES_DELETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1321,7 +1846,7 @@ pub(crate) const WEBHOOKS_UPDATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1336,7 +1861,7 @@ pub(crate) const WEBHOOKS_DELETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1501,7 +2026,7 @@ pub(crate) const ASSETS_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1531,7 +2056,7 @@ pub(crate) const ASSETS_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1546,7 +2071,7 @@ pub(crate) const ASSETS_DELETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1576,7 +2101,7 @@ pub(crate) const CONVERSATIONS_START: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1621,7 +2146,7 @@ pub(crate) const CONVERSATIONS_MARK_READ: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1636,7 +2161,7 @@ pub(crate) const CONVERSATIONS_BLOCK: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1651,7 +2176,7 @@ pub(crate) const CONVERSATIONS_REPORT: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1681,7 +2206,7 @@ pub(crate) const REPLIES_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1696,7 +2221,7 @@ pub(crate) const REPLIES_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1711,7 +2236,7 @@ pub(crate) const REPLIES_DELETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1816,7 +2341,7 @@ pub(crate) const ORDERS_REQUEST_REVISION: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1861,7 +2386,7 @@ pub(crate) const REVIEWS_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1876,7 +2401,7 @@ pub(crate) const REVIEWS_REPORT: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1906,7 +2431,7 @@ pub(crate) const NOTIFICATIONS_MARK_READ: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1936,7 +2461,7 @@ pub(crate) const ORGANIZATION_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -1945,6 +2470,66 @@ pub(crate) const ORGANIZATION_PAGE_UPDATE: Operation = Operation {
     id: "organization.page.update",
     method: "PATCH",
     path: "/api/v1/organization/page",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ORGANIZATION_PAGE_SOURCES: Operation = Operation {
+    id: "organization.page.sources",
+    method: "GET",
+    path: "/api/v1/organization/page/sources",
+    audience: "business",
+    scopes: &["analytics:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ORGANIZATION_PAGE_ANALYTICS: Operation = Operation {
+    id: "organization.page.analytics",
+    method: "GET",
+    path: "/api/v1/organization/page/analytics",
+    audience: "business",
+    scopes: &["analytics:read"],
+    mutates: false,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ORGANIZATION_VERIFICATION_START: Operation = Operation {
+    id: "organization.verification.start",
+    method: "POST",
+    path: "/api/v1/organization/verification",
+    audience: "business",
+    scopes: &["organization:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: true,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const ORGANIZATION_VERIFICATION_CHECK: Operation = Operation {
+    id: "organization.verification.check",
+    method: "POST",
+    path: "/api/v1/organization/verification/check",
     audience: "business",
     scopes: &["organization:write"],
     mutates: true,
@@ -1981,7 +2566,7 @@ pub(crate) const ORGANIZATION_CAMPAIGN_DEFAULTS_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -2011,7 +2596,7 @@ pub(crate) const ORGANIZATION_AI_KEY_REMOVE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -2041,7 +2626,7 @@ pub(crate) const BRANDS_CREATE: Operation = Operation {
     idempotent: false,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -2056,7 +2641,7 @@ pub(crate) const BRANDS_UPDATE: Operation = Operation {
     idempotent: true,
     destructive: false,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -2071,7 +2656,7 @@ pub(crate) const BRANDS_DELETE: Operation = Operation {
     idempotent: true,
     destructive: true,
     money_movement: false,
-    dry_run: false,
+    dry_run: true,
     public: false,
     pagination: Pagination::None,
 };
@@ -2158,6 +2743,21 @@ pub(crate) const PROFILE_UPDATE: Operation = Operation {
     audience: "creator",
     scopes: &["profile:write"],
     mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const PROFILE_REFERRALS_GET: Operation = Operation {
+    id: "profile.referrals.get",
+    method: "GET",
+    path: "/api/v1/creator/profile/referrals",
+    audience: "creator",
+    scopes: &["profile:read"],
+    mutates: false,
     idempotent: true,
     destructive: false,
     money_movement: false,
@@ -2275,6 +2875,36 @@ pub(crate) const SOCIAL_ACCOUNTS_VERIFICATION_CHECK: Operation = Operation {
     id: "social_accounts.verification.check",
     method: "POST",
     path: "/api/v1/creator/social-accounts/{id}/verification/check",
+    audience: "creator",
+    scopes: &["profile:write"],
+    mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SOCIAL_ACCOUNTS_MESSAGE_CODE_SEND: Operation = Operation {
+    id: "social_accounts.message_code.send",
+    method: "POST",
+    path: "/api/v1/creator/social-accounts/{id}/message-code",
+    audience: "creator",
+    scopes: &["profile:write"],
+    mutates: true,
+    idempotent: false,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const SOCIAL_ACCOUNTS_MESSAGE_CODE_CONFIRM: Operation = Operation {
+    id: "social_accounts.message_code.confirm",
+    method: "POST",
+    path: "/api/v1/creator/social-accounts/{id}/message-code/confirm",
     audience: "creator",
     scopes: &["profile:write"],
     mutates: true,
@@ -2803,6 +3433,21 @@ pub(crate) const CREATOR_PUBLICATIONS_AD_CODE_SET: Operation = Operation {
     audience: "creator",
     scopes: &["content:write"],
     mutates: true,
+    idempotent: true,
+    destructive: false,
+    money_movement: false,
+    dry_run: false,
+    public: false,
+    pagination: Pagination::None,
+};
+
+pub(crate) const CREATOR_CAMPAIGNS_CLIPS_FUNNEL: Operation = Operation {
+    id: "creator.campaigns.clips.funnel",
+    method: "GET",
+    path: "/api/v1/creator/campaigns/{id}/clips/funnel",
+    audience: "creator",
+    scopes: &["content:read"],
+    mutates: false,
     idempotent: true,
     destructive: false,
     money_movement: false,
@@ -3574,14 +4219,19 @@ pub const OPERATIONS: &[Operation] = &[
     CAMPAIGNS_CREATE,
     CAMPAIGNS_GET,
     CAMPAIGNS_UPDATE,
+    CAMPAIGNS_DIFF,
     CAMPAIGNS_PUBLISH,
     CAMPAIGNS_PAUSE,
     CAMPAIGNS_PROGRAM_GET,
     CAMPAIGNS_PROGRAM_CONNECT,
     CAMPAIGNS_PROGRAM_CHECK,
+    CAMPAIGNS_TERMS_UPDATE,
+    CAMPAIGNS_TERMS_LIST,
+    CAMPAIGNS_REFERRAL_LINK,
     CAMPAIGNS_RESUME,
     CAMPAIGNS_COMPLETE,
     CAMPAIGNS_CANCEL,
+    CAMPAIGNS_CLONE,
     CAMPAIGNS_ARCHIVE,
     CAMPAIGNS_LISTING_GET,
     CAMPAIGNS_LISTING_UPDATE,
@@ -3595,13 +4245,18 @@ pub const OPERATIONS: &[Operation] = &[
     PARTICIPATIONS_SUSPEND,
     PARTICIPATIONS_REINSTATE,
     PARTICIPATIONS_COMPLETE,
+    PARTICIPATIONS_SHORTLIST_SET,
     PARTICIPATIONS_TAGS_SET,
     PARTICIPATIONS_TERMS_SET,
     PARTICIPATIONS_ACTIVITY_BONUS_PAY,
+    RATE_CARDS_LIST,
+    RATE_CARDS_SAVE,
+    RATE_CARDS_DELETE,
     INVITATIONS_LIST,
     INVITATIONS_CREATE,
     INVITATIONS_REVOKE,
     INVITATIONS_RESEND,
+    INVITATIONS_STATS,
     DRAFTS_LIST,
     DRAFTS_GET,
     DRAFTS_APPROVE,
@@ -3609,8 +4264,12 @@ pub const OPERATIONS: &[Operation] = &[
     DRAFTS_REJECT,
     DRAFTS_BULK_REVIEW,
     PUBLICATIONS_LIST,
+    PUBLICATIONS_BY_ANGLE,
+    PUBLICATIONS_AD_CODES_LIST,
+    PUBLICATIONS_AD_CODE_MARK_USED,
     PUBLICATIONS_REVIEW,
     PUBLICATIONS_GET,
+    PUBLICATIONS_VIEWS_APPROVE,
     PUBLICATIONS_METRICS_RECORD,
     CONVERSIONS_LIST,
     CONVERSIONS_REPORT,
@@ -3619,13 +4278,25 @@ pub const OPERATIONS: &[Operation] = &[
     PAYOUTS_LIST,
     CAMPAIGNS_BUDGET_GET,
     CAMPAIGNS_FUND,
+    CAMPAIGNS_BUDGET_LOWER,
     CAMPAIGNS_REFUND,
     INVOICES_LIST,
     DISPUTES_LIST,
     DISPUTES_OPEN,
     DISPUTES_GET,
+    ANALYTICS_CAMPAIGN_FUNNEL_GET,
+    ANALYTICS_CAMPAIGN_CLIPS_GET,
     ANALYTICS_CAMPAIGN_GET,
     ANALYTICS_ORGANIZATION_GET,
+    REPORTS_CAMPAIGNS_GET,
+    REPORTS_SETTINGS_GET,
+    REPORTS_SCHEDULE_SET,
+    REPORTS_DIGEST_SET,
+    REPORTS_DIGEST_TEST,
+    EXPORTS_GET,
+    EXPORTS_CREATE,
+    EXPORTS_BUCKET_SET,
+    EXPORTS_BUCKET_REMOVE,
     CREATORS_SEARCH,
     CREATORS_GET,
     CREATORS_NOTES_UPDATE,
@@ -3644,6 +4315,15 @@ pub const OPERATIONS: &[Operation] = &[
     SAVED_SEARCHES_CREATE,
     SAVED_SEARCHES_UPDATE,
     SAVED_SEARCHES_DELETE,
+    CREATORS_SIMILAR,
+    CREATOR_FIELDS_LIST,
+    CREATOR_FIELDS_SET,
+    CREATOR_TASKS_LIST,
+    CREATOR_TASKS_CREATE,
+    CREATOR_TASKS_UPDATE,
+    CREATOR_TASKS_DELETE,
+    CREATORS_EXPORT,
+    CREATORS_IMPORT,
     RULES_LIST,
     RULES_CREATE,
     RULES_UPDATE,
@@ -3693,6 +4373,10 @@ pub const OPERATIONS: &[Operation] = &[
     ORGANIZATION_GET,
     ORGANIZATION_UPDATE,
     ORGANIZATION_PAGE_UPDATE,
+    ORGANIZATION_PAGE_SOURCES,
+    ORGANIZATION_PAGE_ANALYTICS,
+    ORGANIZATION_VERIFICATION_START,
+    ORGANIZATION_VERIFICATION_CHECK,
     ORGANIZATION_CAMPAIGN_DEFAULTS_GET,
     ORGANIZATION_CAMPAIGN_DEFAULTS_UPDATE,
     ORGANIZATION_AI_KEY_SET,
@@ -3707,6 +4391,7 @@ pub const OPERATIONS: &[Operation] = &[
     MEMBERS_REMOVE,
     PROFILE_GET,
     PROFILE_UPDATE,
+    PROFILE_REFERRALS_GET,
     PROFILE_TRUST_GET,
     PROFILE_PORTFOLIO_LIST,
     PROFILE_PORTFOLIO_REPLACE,
@@ -3715,6 +4400,8 @@ pub const OPERATIONS: &[Operation] = &[
     SOCIAL_ACCOUNTS_REMOVE,
     SOCIAL_ACCOUNTS_VERIFICATION_START,
     SOCIAL_ACCOUNTS_VERIFICATION_CHECK,
+    SOCIAL_ACCOUNTS_MESSAGE_CODE_SEND,
+    SOCIAL_ACCOUNTS_MESSAGE_CODE_CONFIRM,
     SOCIAL_ACCOUNTS_CONNECT_START,
     SAVED_ANSWERS_LIST,
     SAVED_ANSWERS_CREATE,
@@ -3750,6 +4437,7 @@ pub const OPERATIONS: &[Operation] = &[
     CREATOR_PUBLICATIONS_GET,
     CREATOR_PUBLICATIONS_UPDATE,
     CREATOR_PUBLICATIONS_AD_CODE_SET,
+    CREATOR_CAMPAIGNS_CLIPS_FUNNEL,
     CREATOR_ANALYTICS_OVERVIEW_GET,
     CREATOR_ANALYTICS_TIMESERIES_GET,
     CREATOR_ANALYTICS_PERFORMANCE_GET,

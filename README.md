@@ -18,7 +18,7 @@ Today, from GitHub:
 
 ```toml
 [dependencies]
-clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.0" }
+clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.1" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -128,7 +128,7 @@ let body = client.request("campaigns.get").path_param("id", id).await?;   // ser
 ### Blocking
 
 ```toml
-clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.0", features = ["blocking"] }
+clickambassador = { git = "https://github.com/clickambassador/clickambassador-rust", tag = "v0.1.1", features = ["blocking"] }
 ```
 
 ```rust
@@ -243,7 +243,7 @@ attaches it to a GitHub Release and publishes to crates.io when it can:
 
 Without either, the publish step is skipped with a notice and the release still succeeds.
 
-Verify a release artifact: `gh attestation verify clickambassador-0.1.0.crate --repo clickambassador/clickambassador-rust`.
+Verify a release artifact: `gh attestation verify clickambassador-0.1.1.crate --repo clickambassador/clickambassador-rust`.
 
 ## Links
 

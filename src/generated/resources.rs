@@ -39,6 +39,11 @@ impl Client {
         Participations { client: self }
     }
 
+    /// Operations under `rate_cards`.
+    pub fn rate_cards(&self) -> RateCards<'_> {
+        RateCards { client: self }
+    }
+
     /// Operations under `invitations`.
     pub fn invitations(&self) -> Invitations<'_> {
         Invitations { client: self }
@@ -84,6 +89,16 @@ impl Client {
         Analytics { client: self }
     }
 
+    /// Operations under `reports`.
+    pub fn reports(&self) -> Reports<'_> {
+        Reports { client: self }
+    }
+
+    /// Operations under `exports`.
+    pub fn exports(&self) -> Exports<'_> {
+        Exports { client: self }
+    }
+
     /// Operations under `creators`.
     pub fn creators(&self) -> Creators<'_> {
         Creators { client: self }
@@ -102,6 +117,16 @@ impl Client {
     /// Operations under `saved_searches`.
     pub fn saved_searches(&self) -> SavedSearches<'_> {
         SavedSearches { client: self }
+    }
+
+    /// Operations under `creator_fields`.
+    pub fn creator_fields(&self) -> CreatorFields<'_> {
+        CreatorFields { client: self }
+    }
+
+    /// Operations under `creator_tasks`.
+    pub fn creator_tasks(&self) -> CreatorTasks<'_> {
+        CreatorTasks { client: self }
     }
 
     /// Operations under `rules`.
@@ -348,6 +373,16 @@ impl<'a> Campaigns<'a> {
         CampaignsProgram { client: self.client }
     }
 
+    /// Operations under `campaigns.terms`.
+    pub fn terms(&self) -> CampaignsTerms<'a> {
+        CampaignsTerms { client: self.client }
+    }
+
+    /// Operations under `campaigns.referral`.
+    pub fn referral(&self) -> CampaignsReferral<'a> {
+        CampaignsReferral { client: self.client }
+    }
+
     /// Operations under `campaigns.listing`.
     pub fn listing(&self) -> CampaignsListing<'a> {
         CampaignsListing { client: self.client }
@@ -399,11 +434,22 @@ impl<'a> Campaigns<'a> {
 
     /// Update a draft, paused or budget-exhausted campaign.
     ///
-    /// Changes the fields sent and leaves the rest. Only a draft, paused or budget-exhausted campaign can be edited; a running one must be paused first (campaigns.pause). A connected program's credentials cannot be written here.
+    /// Changes the fields sent and leaves the rest. Only a draft, paused or budget-exhausted campaign can be edited; a running one must be paused first (campaigns.pause). After publishing, `config` is fixed here: rates, caps and the other money terms of a clipping campaign change with campaigns.terms.update, on a running campaign too. The one exception is `{"config": {"onBudgetExhausted": "pause" | "end"}}` sent alone: it changes on any published campaign, running too, and `end` on a campaign whose budget is already used up completes it at once. Two more travel alone the same way: `{"config": {"funding": {"autoTopUp": {belowCents, amountCents, maxPerMonthCents?}}}}` (or `autoTopUp: null` to switch it off) changes the automatic top-up of a rolling-funded campaign in any published status, running too, and nothing else of `funding`; `{"config": {"controls": \[...]}}` replaces the rules of a published ambassador campaign while it is paused or budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). A connected program's credentials cannot be written here.
     ///
     /// Operation `campaigns.update`: `PATCH /api/v1/campaigns/{id}`. Needs: organization token, scope `campaigns:write`.
-    pub fn update(&self, id: &str, body: &models::CampaignsUpdateBody) -> Request<'a, models::Campaign> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::CampaignsUpdateBody) -> Request<'a, models::Campaign, DryRun> {
         Request::new(self.client, &operations::CAMPAIGNS_UPDATE).path_param("id", id).json_body(body).data()
+    }
+
+    /// Compare a campaign document with the live campaign, changing nothing.
+    ///
+    /// Send the campaign as you want it (the fields of campaigns.update, and `listing` as campaigns.listing.update takes it); the answer lists every field that differs, with its value now (`from`), in the document (`to`) and the operation that would make the change (`via`): campaigns.update, campaigns.terms.update for the money terms of a published clipping campaign, campaigns.listing.update, campaigns.fund or campaigns.budget.lower for the budget of a published one. Only the fields sent are compared; an object sent (`config`, `eligibility`, `brief`, `listing`) stands for the whole object, so a field it leaves out reads as removed (`to: null`). Defaults, key order and date spelling make no difference. A connected referral program is not part of the document. Needs the permission to manage campaigns. Nothing is changed, with or without dry_run; a change the campaign's status would refuse is still listed, and its operation's own dry run says so.
+    ///
+    /// Operation `campaigns.diff`: `POST /api/v1/campaigns/{id}/diff`. Needs: organization token, scope `campaigns:read`.
+    /// Supports `.dry_run(true)`.
+    pub fn diff(&self, id: &str, body: &models::CampaignsDiffBody) -> Request<'a, models::CampaignDiff, DryRun> {
+        Request::new(self.client, &operations::CAMPAIGNS_DIFF).path_param("id", id).json_body(body).data()
     }
 
     /// Publish a draft campaign.
@@ -421,7 +467,8 @@ impl<'a> Campaigns<'a> {
     /// Stops new joins, submissions and earnings on an active campaign until it is resumed. What creators already earned stays owed. Reversible.
     ///
     /// Operation `campaigns.pause`: `POST /api/v1/campaigns/{id}/pause`. Needs: organization token, scope `campaigns:write`.
-    pub fn pause(&self, id: &str) -> Request<'a, models::Campaign> {
+    /// Supports `.dry_run(true)`.
+    pub fn pause(&self, id: &str) -> Request<'a, models::Campaign, DryRun> {
         Request::new(self.client, &operations::CAMPAIGNS_PAUSE).path_param("id", id).data()
     }
 
@@ -430,7 +477,8 @@ impl<'a> Campaigns<'a> {
     /// Sets a paused campaign (or one whose budget was topped up after running out) running again: creators can join, submit and earn from the budget. The campaigns state machine refuses any other starting status with a 409.
     ///
     /// Operation `campaigns.resume`: `POST /api/v1/campaigns/{id}/resume`. Needs: organization token, scope `campaigns:write`.
-    pub fn resume(&self, id: &str) -> Request<'a, models::Campaign> {
+    /// Supports `.dry_run(true)`.
+    pub fn resume(&self, id: &str) -> Request<'a, models::Campaign, DryRun> {
         Request::new(self.client, &operations::CAMPAIGNS_RESUME).path_param("id", id).data()
     }
 
@@ -440,18 +488,30 @@ impl<'a> Campaigns<'a> {
     ///
     /// Operation `campaigns.complete`: `POST /api/v1/campaigns/{id}/complete`. Needs: organization token, scope `campaigns:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn complete(&self, id: &str) -> Request<'a, models::Campaign> {
+    /// Supports `.dry_run(true)`.
+    pub fn complete(&self, id: &str) -> Request<'a, models::Campaign, DryRun> {
         Request::new(self.client, &operations::CAMPAIGNS_COMPLETE).path_param("id", id).data()
     }
 
-    /// Cancel a campaign.
+    /// Cancel a campaign, optionally refunding its unspent budget at once.
     ///
-    /// Calls a campaign off before or while it runs. Creators are told, nothing more is earned, earnings already recorded stay owed, and the unspent budget can be returned with campaigns.refund. Cannot be undone.
+    /// Calls a campaign off before or while it runs. Creators are told, nothing more is earned, and earnings already recorded stay owed. Cannot be undone. The unspent budget returns by itself once no earning is still waiting out its hold; with `refund: true` (needs the finance.manage permission) what is unspent now is sent back in the same call and the answer's `refund` says how much and by which route. Money reserved for earnings on hold is not part of it: what remains of it after the holds returns by itself. A card refund is sent at once; the bank usually shows it within 5 to 10 business days. dry_run=true answers what would be refunded.
     ///
     /// Operation `campaigns.cancel`: `POST /api/v1/campaigns/{id}/cancel`. Needs: organization token, scope `campaigns:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn cancel(&self, id: &str) -> Request<'a, models::Campaign> {
-        Request::new(self.client, &operations::CAMPAIGNS_CANCEL).path_param("id", id).data()
+    /// Supports `.dry_run(true)`.
+    pub fn cancel(&self, id: &str, body: &models::CampaignsCancelBody) -> Request<'a, models::CampaignsCancelResponse, DryRun> {
+        Request::new(self.client, &operations::CAMPAIGNS_CANCEL).path_param("id", id).json_body(body).data()
+    }
+
+    /// Copy a campaign into a new draft.
+    ///
+    /// Creates a draft with the source campaign's type, description, brand, access mode, platforms, eligibility, config, brief, listing and its own assets, in any status of the source. The planned budget is the source's budget. Not copied: start and end dates, money paid in, participants, invitations, and a connected Referalli program (its credentials belong to one campaign: set it again with campaigns.program.connect). Nothing is visible to creators and no money moves until the draft is funded and published.
+    ///
+    /// Operation `campaigns.clone`: `POST /api/v1/campaigns/{id}/clone`. Needs: organization token, scope `campaigns:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn clone(&self, id: &str, body: &models::CampaignsCloneBody) -> Request<'a, models::Campaign, DryRun> {
+        Request::new(self.client, &operations::CAMPAIGNS_CLONE).path_param("id", id).json_body(body).data()
     }
 
     /// Archive a finished campaign.
@@ -459,7 +519,8 @@ impl<'a> Campaigns<'a> {
     /// Hides a completed or cancelled campaign from the working lists. Its records and money history stay readable; an archived campaign can no longer be edited.
     ///
     /// Operation `campaigns.archive`: `POST /api/v1/campaigns/{id}/archive`. Needs: organization token, scope `campaigns:write`.
-    pub fn archive(&self, id: &str) -> Request<'a, models::Campaign> {
+    /// Supports `.dry_run(true)`.
+    pub fn archive(&self, id: &str) -> Request<'a, models::Campaign, DryRun> {
         Request::new(self.client, &operations::CAMPAIGNS_ARCHIVE).path_param("id", id).data()
     }
 
@@ -538,6 +599,51 @@ impl<'a> CampaignsProgram<'a> {
     }
 }
 
+/// Operations under `campaigns.terms`.
+#[derive(Debug, Clone, Copy)]
+pub struct CampaignsTerms<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> CampaignsTerms<'a> {
+    /// Change the rates and caps of a published clipping campaign.
+    ///
+    /// Changes money terms while the campaign runs (no pause needed): cpmCents, cpmCentsByPlatform, cpmCentsByCountry, countryRateBasis, tiers, minQualifyingViews, publicationBonusCents, creatorReferralBonusCents, milestones, maxPayoutPerPublicationCents, maxPayoutPerCreatorCents, viewWindowDays, keepUpDays, controls, boosts, pools, cpmBoost, payout. Send only the fields to change; null removes one. With no creator joined it applies at once (`kind: edit`). A change in creators' favour on every field (a higher rate or bonus, a higher or removed cap, a lower view minimum) is a `raise`: it applies at once, to clips already submitted too. Anything else is a `cut`: it waits `noticeDays` (7 when absent, 3 at least), the listing shows the coming change, creators who joined are notified (webhook campaign.terms_changed) and may leave, and it then applies only to clips submitted from that moment; clips submitted before keep the terms they had (`termsVersion` on a publication). A change still waiting is replaced by a new one. Use dry_run to see which kind a change would be and when it would apply.
+    ///
+    /// Operation `campaigns.terms.update`: `POST /api/v1/campaigns/{id}/terms`. Needs: organization token, scope `campaigns:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::CampaignsTermsUpdateBody) -> Request<'a, models::CampaignTermsVersion, DryRun> {
+        Request::new(self.client, &operations::CAMPAIGNS_TERMS_UPDATE).path_param("id", id).json_body(body).data()
+    }
+
+    /// Every version of a campaign's money terms.
+    ///
+    /// The terms' history, oldest first: what changed, when it took or takes effect, and whether it is in force (`appliedAt`). Empty when the terms never changed since publishing; the campaign's `termsVersion` names the version in force.
+    ///
+    /// Operation `campaigns.terms.list`: `GET /api/v1/campaigns/{id}/terms`. Needs: organization token, scope `campaigns:read`.
+    pub fn list(&self, id: &str) -> Request<'a, Vec<models::CampaignTermsVersion>> {
+        Request::new(self.client, &operations::CAMPAIGNS_TERMS_LIST).path_param("id", id).data()
+    }
+}
+
+/// Operations under `campaigns.referral`.
+#[derive(Debug, Clone, Copy)]
+pub struct CampaignsReferral<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> CampaignsReferral<'a> {
+    /// Merge a running clipping campaign and a referral program into one deal.
+    ///
+    /// Links a published clipping campaign (`id`) to one of the organization's ambassador campaigns that is scheduled or active: sets the clipping campaign's `config.referralCampaignId` and enters every creator active in it into the referral program once. Creators already in the program keep their participation, referral link and earnings as they are; nothing is moved or closed, and both campaigns keep their budgets and ledgers. From then on the listing shows one headline, each clip has its own referral link, new joiners are entered in both, and `config.cpmBoost` can be set (campaigns.terms.update). Creators who come in this way are not held back by the program's `eligibility.maxActiveCreators` and do not use its seats. Repeating the call enters only who is missing; a campaign already linked to another program answers 409. A draft is linked with campaigns.update instead. dry_run=true answers how many creators would be entered.
+    ///
+    /// Operation `campaigns.referral.link`: `POST /api/v1/campaigns/{id}/referral`. Needs: organization token, scope `campaigns:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn link(&self, id: &str, body: &models::CampaignsReferralLinkBody) -> Request<'a, models::CampaignsReferralLinkResponse, DryRun> {
+        Request::new(self.client, &operations::CAMPAIGNS_REFERRAL_LINK).path_param("id", id).json_body(body).data()
+    }
+}
+
 /// Operations under `campaigns.listing`.
 #[derive(Debug, Clone, Copy)]
 pub struct CampaignsListing<'a> {
@@ -559,7 +665,8 @@ impl<'a> CampaignsListing<'a> {
     /// Replaces the whole listing with what is sent (read it first with campaigns.listing.get and send it back changed). Images are given as https addresses: cover and up to 8 gallery images. Allowed in every status except archived, also while the campaign runs; it never changes the terms creators agreed to. Free.
     ///
     /// Operation `campaigns.listing.update`: `PUT /api/v1/campaigns/{id}/listing`. Needs: organization token, scope `campaigns:write`.
-    pub fn update(&self, id: &str, body: &models::CampaignsListingUpdateBody) -> Request<'a, models::CampaignListing> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::CampaignsListingUpdateBody) -> Request<'a, models::CampaignListing, DryRun> {
         Request::new(self.client, &operations::CAMPAIGNS_LISTING_UPDATE).path_param("id", id).json_body(body).data()
     }
 }
@@ -608,11 +715,22 @@ pub struct CampaignsBudget<'a> {
 impl<'a> CampaignsBudget<'a> {
     /// A campaign's budget position.
     ///
-    /// The budget, what creators have earned and been paid, what is reserved (earned, not yet paid), what is left, and how much money was actually paid in. For a draft `budgetCents` is only the plan: it can be published once `fundedCents` reaches it. `needsBudget` is false when the campaign's own referral program pays creators. Reads only.
+    /// The budget, what creators have earned and been paid, what is reserved (earned, not yet paid), what is left, and how much money was actually paid in. For a draft `budgetCents` is only the plan: it can be published once `fundedCents` reaches it. `needsBudget` is false when the campaign's own referral program pays creators. `dailySpendCents` is what the campaign's ledger charged per day over the last 7 days (fees included), and `forecastExhaustedAt` when the remaining budget runs out at that pace: a projection, not a promise. Both are null with less than a day of earnings history or nothing spent in the window; the date is null too when the campaign is not active. Reads only.
     ///
     /// Operation `campaigns.budget.get`: `GET /api/v1/campaigns/{id}/budget`. Needs: organization token, scope `finance:read`.
     pub fn get(&self, id: &str) -> Request<'a, models::CampaignBudget> {
         Request::new(self.client, &operations::CAMPAIGNS_BUDGET_GET).path_param("id", id).data()
+    }
+
+    /// Take unspent money out of a running campaign's budget.
+    ///
+    /// Lowers the budget of a published campaign (scheduled, active, paused or out of budget) by `amountCents` without pausing it, and sends that money back to the payments it came from, newest first. Only what is neither earned nor set aside for creators can go: asking for more answers 409 with the amount that is free. An invoiced campaign paid nothing in, so its budget only drops (`refundedCents` 0). Lowering the budget to what is already earned uses it up: the campaign then waits for funds, or ends when `config.onBudgetExhausted` is `end`. To raise the budget use campaigns.fund, which also works while the campaign runs. Each call moves money, so send an Idempotency-Key. Money returns to the business, so nothing counts against the daily spending cap. dry_run=true checks and answers what would move.
+    ///
+    /// Operation `campaigns.budget.lower`: `POST /api/v1/campaigns/{id}/budget/lower`. Needs: organization token, scope `finance:write`, scope `money:write`.
+    /// Moves money: also needs `money:write` and counts against the token's daily cap.
+    /// Supports `.dry_run(true)`.
+    pub fn lower(&self, id: &str, body: &models::CampaignsBudgetLowerBody) -> Request<'a, models::CampaignsBudgetLowerResponse, DryRun> {
+        Request::new(self.client, &operations::CAMPAIGNS_BUDGET_LOWER).path_param("id", id).json_body(body).data()
     }
 }
 
@@ -623,6 +741,11 @@ pub struct Participations<'a> {
 }
 
 impl<'a> Participations<'a> {
+    /// Operations under `participations.shortlist`.
+    pub fn shortlist(&self) -> ParticipationsShortlist<'a> {
+        ParticipationsShortlist { client: self.client }
+    }
+
     /// Operations under `participations.tags`.
     pub fn tags(&self) -> ParticipationsTags<'a> {
         ParticipationsTags { client: self.client }
@@ -640,7 +763,7 @@ impl<'a> Participations<'a> {
 
     /// List a campaign's participants and applications.
     ///
-    /// Everyone who joined, applied to or was invited into one campaign, with the creator's public identity. Filter by status (`applied` and `pending_approval` are the ones waiting for a decision). Reads only.
+    /// Everyone who joined, applied to or was invited into one campaign, with the creator's public identity. Filter by status (`applied` and `pending_approval` are the ones waiting for a decision; `waitlisted` ones are accepted and waiting for a seat under eligibility.maxActiveCreators) and by `shortlisted`. Each row carries a `score`, 0 to 100, computed when read from records only (verified audience 20, verified views 25, approval rate 25, completed campaigns 15, a category the campaign asks for 15), with its parts; `sort=score` puts the strongest first. Reads only.
     ///
     /// Operation `participations.list`: `GET /api/v1/participations`. Needs: organization token, scope `participations:read`.
     /// Call `.paginate()` to walk every page.
@@ -650,19 +773,21 @@ impl<'a> Participations<'a> {
 
     /// Approve an application.
     ///
-    /// Accepts a creator who applied: they become an active participant, are told, and can start publishing or referring. From then on what they earn is charged to the campaign budget.
+    /// Accepts a creator who applied: they become an active participant, are told, and can start publishing or referring. From then on what they earn is charged to the campaign budget. `terms` sets this creator's own pay in the same step (the shape participations.terms.set takes); `rateCardId` does the same from a saved rate card (rate_cards.list). Only that creator sees their terms. When the campaign has eligibility.maxActiveCreators and every seat is taken, the creator becomes `waitlisted` instead and gets the next seat that frees; approving a `waitlisted` creator seats them when one is free.
     ///
     /// Operation `participations.approve`: `POST /api/v1/participations/{id}/approve`. Needs: organization token, scope `participations:write`.
-    pub fn approve(&self, id: &str) -> Request<'a, models::Participation> {
-        Request::new(self.client, &operations::PARTICIPATIONS_APPROVE).path_param("id", id).data()
+    /// Supports `.dry_run(true)`.
+    pub fn approve(&self, id: &str, body: &models::ParticipationsApproveBody) -> Request<'a, models::Participation, DryRun> {
+        Request::new(self.client, &operations::PARTICIPATIONS_APPROVE).path_param("id", id).json_body(body).data()
     }
 
     /// Reject an application.
     ///
-    /// Declines a creator's application; they are told, with the note when one is given. The creator cannot work on the campaign.
+    /// Declines a creator's application (or takes them off the waitlist); they are told, with the note when one is given. The creator cannot work on the campaign. For a note you send often, keep it as a saved reply (replies.create, replies.list) and send its text here. `inviteToCampaignId` invites the creator to another of your campaigns in the same step.
     ///
     /// Operation `participations.reject`: `POST /api/v1/participations/{id}/reject`. Needs: organization token, scope `participations:write`.
-    pub fn reject(&self, id: &str, body: &models::ParticipationsRejectBody) -> Request<'a, models::Participation> {
+    /// Supports `.dry_run(true)`.
+    pub fn reject(&self, id: &str, body: &models::ParticipationsRejectBody) -> Request<'a, models::Participation, DryRun> {
         Request::new(self.client, &operations::PARTICIPATIONS_REJECT).path_param("id", id).json_body(body).data()
     }
 
@@ -671,7 +796,8 @@ impl<'a> Participations<'a> {
     /// Stops an accepted creator from submitting and earning on this campaign until reinstated; they are told, with the reason when given. What they already earned stays owed. Reversible with participations.reinstate.
     ///
     /// Operation `participations.suspend`: `POST /api/v1/participations/{id}/suspend`. Needs: organization token, scope `participations:write`.
-    pub fn suspend(&self, id: &str, body: &models::ParticipationsSuspendBody) -> Request<'a, models::Participation> {
+    /// Supports `.dry_run(true)`.
+    pub fn suspend(&self, id: &str, body: &models::ParticipationsSuspendBody) -> Request<'a, models::Participation, DryRun> {
         Request::new(self.client, &operations::PARTICIPATIONS_SUSPEND).path_param("id", id).json_body(body).data()
     }
 
@@ -680,7 +806,8 @@ impl<'a> Participations<'a> {
     /// Lets a suspended creator work on the campaign again; they are told. From then on what they earn is charged to the campaign budget as before.
     ///
     /// Operation `participations.reinstate`: `POST /api/v1/participations/{id}/reinstate`. Needs: organization token, scope `participations:write`.
-    pub fn reinstate(&self, id: &str) -> Request<'a, models::Participation> {
+    /// Supports `.dry_run(true)`.
+    pub fn reinstate(&self, id: &str) -> Request<'a, models::Participation, DryRun> {
         Request::new(self.client, &operations::PARTICIPATIONS_REINSTATE).path_param("id", id).data()
     }
 
@@ -689,8 +816,27 @@ impl<'a> Participations<'a> {
     /// Closes one creator's work on the campaign as done. They stop earning on it, keep what they earned, and both sides can then review each other (reviews.create). Cannot be reopened.
     ///
     /// Operation `participations.complete`: `POST /api/v1/participations/{id}/complete`. Needs: organization token, scope `participations:write`.
-    pub fn complete(&self, id: &str) -> Request<'a, models::Participation> {
+    /// Supports `.dry_run(true)`.
+    pub fn complete(&self, id: &str) -> Request<'a, models::Participation, DryRun> {
         Request::new(self.client, &operations::PARTICIPATIONS_COMPLETE).path_param("id", id).data()
+    }
+}
+
+/// Operations under `participations.shortlist`.
+#[derive(Debug, Clone, Copy)]
+pub struct ParticipationsShortlist<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ParticipationsShortlist<'a> {
+    /// Shortlist an application, or take it off the shortlist.
+    ///
+    /// Marks an application that is still waiting (`applied`, `pending_approval` or `waitlisted`) for your own queue; filter participations.list with `shortlisted=true`. The creator never sees it and still reads as applied. Free.
+    ///
+    /// Operation `participations.shortlist.set`: `PUT /api/v1/participations/{id}/shortlist`. Needs: organization token, scope `participations:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, id: &str, body: &models::ParticipationsShortlistSetBody) -> Request<'a, models::Participation, DryRun> {
+        Request::new(self.client, &operations::PARTICIPATIONS_SHORTLIST_SET).path_param("id", id).json_body(body).data()
     }
 }
 
@@ -706,7 +852,8 @@ impl<'a> ParticipationsTags<'a> {
     /// Sets the organization's private labels on one participant (for sorting the participant list). Replaces the whole set; send an empty list to clear. The creator never sees them. Free.
     ///
     /// Operation `participations.tags.set`: `PUT /api/v1/participations/{id}/tags`. Needs: organization token, scope `participations:write`.
-    pub fn set(&self, id: &str, body: &models::ParticipationsTagsSetBody) -> Request<'a, models::Participation> {
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, id: &str, body: &models::ParticipationsTagsSetBody) -> Request<'a, models::Participation, DryRun> {
         Request::new(self.client, &operations::PARTICIPATIONS_TAGS_SET).path_param("id", id).json_body(body).data()
     }
 }
@@ -724,7 +871,8 @@ impl<'a> ParticipationsTerms<'a> {
     ///
     /// Operation `participations.terms.set`: `PUT /api/v1/participations/{id}/terms`. Needs: organization token, scope `participations:write`, scope `money:write`.
     /// Moves money: also needs `money:write` and counts against the token's daily cap.
-    pub fn set(&self, id: &str, body: &models::ParticipationsTermsSetBody) -> Request<'a, models::Participation> {
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, id: &str, body: &models::ParticipationsTermsSetBody) -> Request<'a, models::Participation, DryRun> {
         Request::new(self.client, &operations::PARTICIPATIONS_TERMS_SET).path_param("id", id).json_body(body).data()
     }
 }
@@ -747,6 +895,44 @@ impl<'a> ParticipationsActivityBonus<'a> {
     }
 }
 
+/// Operations under `rate_cards`.
+#[derive(Debug, Clone, Copy)]
+pub struct RateCards<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> RateCards<'a> {
+    /// The organization's saved rate cards.
+    ///
+    /// Named pay terms (up to 30), like "VIP: $1.50 CPM", kept next to the saved replies. Approve an applicant on one with participations.approve and `rateCardId`: its terms become that creator's own pay, shown to that creator only. Reads only.
+    ///
+    /// Operation `rate_cards.list`: `GET /api/v1/rate-cards`. Needs: organization token, scope `organization:read`.
+    pub fn list(&self) -> Request<'a, Vec<models::RateCard>> {
+        Request::new(self.client, &operations::RATE_CARDS_LIST).data()
+    }
+
+    /// Add or replace a saved rate card.
+    ///
+    /// Stores named pay terms for the whole organization under the id you choose (replaces the card with that id). `terms` is checked as a creator's own pay for `campaignType`: clipping takes any of cpmCents, tiers, maxPayoutPerPublicationCents, maxPayoutPerCreatorCents, publicationBonusCents; ambassador takes `model`. Saving a card changes nobody's pay: creators already approved on it keep the terms they were given. At most 30. Returns every card.
+    ///
+    /// Operation `rate_cards.save`: `PUT /api/v1/rate-cards/{rateCardId}`. Needs: organization token, scope `organization:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn save(&self, rate_card_id: &str, body: &models::RateCardsSaveBody) -> Request<'a, Vec<models::RateCard>, DryRun> {
+        Request::new(self.client, &operations::RATE_CARDS_SAVE).path_param("rateCardId", rate_card_id).json_body(body).data()
+    }
+
+    /// Delete a saved rate card.
+    ///
+    /// Removes the card for the whole organization. Creators approved on it keep their terms. Returns the cards that remain.
+    ///
+    /// Operation `rate_cards.delete`: `DELETE /api/v1/rate-cards/{rateCardId}`. Needs: organization token, scope `organization:write`.
+    /// Destructive: deletes or irreversibly ends something.
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, rate_card_id: &str) -> Request<'a, Vec<models::RateCard>, DryRun> {
+        Request::new(self.client, &operations::RATE_CARDS_DELETE).path_param("rateCardId", rate_card_id).data()
+    }
+}
+
 /// Operations under `invitations`.
 #[derive(Debug, Clone, Copy)]
 pub struct Invitations<'a> {
@@ -766,10 +952,11 @@ impl<'a> Invitations<'a> {
 
     /// Invite creators, an email address, or create an open link.
     ///
-    /// Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of another of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered invitation is sent again by itself. Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
+    /// Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of another of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered invitation is sent again by itself; `steps` makes that a sequence with a message per step, and `variantB` splits the recipients evenly between two subjects or messages (counts: invitations.stats). Every step goes out as an in-app notification and an email: no platform lets us send a direct message to a social account, so there is no DM step. A sequence stops when the creator joins, declines or writes to you. Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
     ///
     /// Operation `invitations.create`: `POST /api/v1/invitations`. Needs: organization token, scope `invitations:write`.
-    pub fn create(&self, body: &models::InvitationsCreateBody) -> Request<'a, models::InvitationsCreateResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::InvitationsCreateBody) -> Request<'a, models::InvitationsCreateResponse, DryRun> {
         Request::new(self.client, &operations::INVITATIONS_CREATE).json_body(body)
     }
 
@@ -779,7 +966,8 @@ impl<'a> Invitations<'a> {
     ///
     /// Operation `invitations.revoke`: `DELETE /api/v1/invitations/{id}`. Needs: organization token, scope `invitations:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn revoke(&self, id: &str) -> Request<'a, models::Invitation> {
+    /// Supports `.dry_run(true)`.
+    pub fn revoke(&self, id: &str) -> Request<'a, models::Invitation, DryRun> {
         Request::new(self.client, &operations::INVITATIONS_REVOKE).path_param("id", id).data()
     }
 
@@ -788,8 +976,18 @@ impl<'a> Invitations<'a> {
     /// Notifies the invited creator (or emails the invited address) once more and renews the invitation when it had expired. For pending or expired invitations; an accepted or revoked one answers 409. Free.
     ///
     /// Operation `invitations.resend`: `POST /api/v1/invitations/{id}/resend`. Needs: organization token, scope `invitations:write`.
-    pub fn resend(&self, id: &str, body: &models::InvitationsResendBody) -> Request<'a, models::Invitation> {
+    /// Supports `.dry_run(true)`.
+    pub fn resend(&self, id: &str, body: &models::InvitationsResendBody) -> Request<'a, models::Invitation, DryRun> {
         Request::new(self.client, &operations::INVITATIONS_RESEND).path_param("id", id).json_body(body).data()
+    }
+
+    /// Counts per send, per variant and per step of a campaign's invitations.
+    ///
+    /// For each send (one invitations.create call to creators or email addresses), newest first: how many invitations each step went out for, and how many were opened and accepted at that step, per variant. Step 0 is the invitation, step n its n-th follow-up. `opened` counts invitations whose page was opened, at the step current when it first was; we do not see whether an email was opened, and a creator can join from the app without opening the page. Reads only.
+    ///
+    /// Operation `invitations.stats`: `GET /api/v1/invitations/stats`. Needs: organization token, scope `invitations:read`.
+    pub fn stats(&self, params: models::InvitationsStatsParams) -> Request<'a, Vec<models::InvitationSendStats>> {
+        Request::new(self.client, &operations::INVITATIONS_STATS).query(params.to_query()).data()
     }
 }
 
@@ -824,7 +1022,8 @@ impl<'a> Drafts<'a> {
     /// The creator may now post it and submit the publication with this draft's id; one approved draft backs one publication. Needs the member to review content; moves no money. A note is optional.
     ///
     /// Operation `drafts.approve`: `POST /api/v1/drafts/{id}/approve`. Needs: organization token, scope `publications:write`.
-    pub fn approve(&self, id: &str, body: &models::DraftsApproveBody) -> Request<'a, models::ContentDraft> {
+    /// Supports `.dry_run(true)`.
+    pub fn approve(&self, id: &str, body: &models::DraftsApproveBody) -> Request<'a, models::ContentDraft, DryRun> {
         Request::new(self.client, &operations::DRAFTS_APPROVE).path_param("id", id).json_body(body).data()
     }
 
@@ -833,7 +1032,8 @@ impl<'a> Drafts<'a> {
     /// Sends the draft back with a note or comments (optionally at a second of the video); the creator answers with a new version. Allowed `config.approval.maxRevisions` times per draft, then it must be approved or rejected (409).
     ///
     /// Operation `drafts.request_changes`: `POST /api/v1/drafts/{id}/request-changes`. Needs: organization token, scope `publications:write`.
-    pub fn request_changes(&self, id: &str, body: &models::DraftsRequestChangesBody) -> Request<'a, models::ContentDraft> {
+    /// Supports `.dry_run(true)`.
+    pub fn request_changes(&self, id: &str, body: &models::DraftsRequestChangesBody) -> Request<'a, models::ContentDraft, DryRun> {
         Request::new(self.client, &operations::DRAFTS_REQUEST_CHANGES).path_param("id", id).json_body(body).data()
     }
 
@@ -842,7 +1042,8 @@ impl<'a> Drafts<'a> {
     /// Ends this draft with a reason the creator reads. The creator can send a different draft.
     ///
     /// Operation `drafts.reject`: `POST /api/v1/drafts/{id}/reject`. Needs: organization token, scope `publications:write`.
-    pub fn reject(&self, id: &str, body: &models::DraftsRejectBody) -> Request<'a, models::ContentDraft> {
+    /// Supports `.dry_run(true)`.
+    pub fn reject(&self, id: &str, body: &models::DraftsRejectBody) -> Request<'a, models::ContentDraft, DryRun> {
         Request::new(self.client, &operations::DRAFTS_REJECT).path_param("id", id).json_body(body).data()
     }
 
@@ -851,7 +1052,8 @@ impl<'a> Drafts<'a> {
     /// Approves, sends back or rejects up to 100 pending drafts of the organization in one call, with one note for all (required unless approving). Each draft is answered by itself: `results` says which went through and why another did not (already answered, the revision limit); an id that is not one of the organization's drafts fails the whole call with 404. Approving pays a campaign's sample fee where one is set.
     ///
     /// Operation `drafts.bulk_review`: `POST /api/v1/drafts/bulk-review`. Needs: organization token, scope `publications:write`.
-    pub fn bulk_review(&self, body: &models::DraftsBulkReviewBody) -> Request<'a, models::DraftsBulkReviewResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn bulk_review(&self, body: &models::DraftsBulkReviewBody) -> Request<'a, models::DraftsBulkReviewResponse, DryRun> {
         Request::new(self.client, &operations::DRAFTS_BULK_REVIEW).json_body(body).data()
     }
 }
@@ -863,6 +1065,21 @@ pub struct Publications<'a> {
 }
 
 impl<'a> Publications<'a> {
+    /// Operations under `publications.ad_codes`.
+    pub fn ad_codes(&self) -> PublicationsAdCodes<'a> {
+        PublicationsAdCodes { client: self.client }
+    }
+
+    /// Operations under `publications.ad_code`.
+    pub fn ad_code(&self) -> PublicationsAdCode<'a> {
+        PublicationsAdCode { client: self.client }
+    }
+
+    /// Operations under `publications.views`.
+    pub fn views(&self) -> PublicationsViews<'a> {
+        PublicationsViews { client: self.client }
+    }
+
     /// Operations under `publications.metrics`.
     pub fn metrics(&self) -> PublicationsMetrics<'a> {
         PublicationsMetrics { client: self.client }
@@ -878,13 +1095,23 @@ impl<'a> Publications<'a> {
         Request::new(self.client, &operations::PUBLICATIONS_LIST).query(params.to_query())
     }
 
+    /// A campaign's verified clips totalled by angle.
+    ///
+    /// For comparing the brief's angles: per angle (`brief.angles\[].id`) the number of verified clips, their views and what they earned, most viewed first, and within each angle the same per hook (`hooks`) for the clips whose creator said which hook they used. Clips that named no angle are the row whose `angle` is null. The clips themselves: publications.list with `angle`. Reads only.
+    ///
+    /// Operation `publications.by_angle`: `GET /api/v1/publications/by-angle`. Needs: organization token, scope `publications:read`.
+    pub fn by_angle(&self, params: models::PublicationsByAngleParams) -> Request<'a, Vec<models::AngleTotals>> {
+        Request::new(self.client, &operations::PUBLICATIONS_BY_ANGLE).query(params.to_query()).data()
+    }
+
     /// Approve, reject, flag or send back a publication.
     ///
     /// Decides on a submitted clip. `approve` verifies it, so its views earn from the campaign budget; `reject` ends it; `request_changes` sends it back to the creator; `flag` raises it for a fraud check. Every decision except `approve` needs a note the creator can read. What an approval credits at once counts against the token's daily cap; passing it undoes the call.
     ///
     /// Operation `publications.review`: `POST /api/v1/publications/{id}/review`. Needs: organization token, scope `publications:write`, scope `money:write`.
     /// Moves money: also needs `money:write` and counts against the token's daily cap.
-    pub fn review(&self, id: &str, body: &models::PublicationsReviewBody) -> Request<'a, models::PublicationsReviewResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn review(&self, id: &str, body: &models::PublicationsReviewBody) -> Request<'a, models::PublicationsReviewResponse, DryRun> {
         Request::new(self.client, &operations::PUBLICATIONS_REVIEW).path_param("id", id).json_body(body).data()
     }
 
@@ -895,6 +1122,60 @@ impl<'a> Publications<'a> {
     /// Operation `publications.get`: `GET /api/v1/publications/{id}`. Needs: organization token, scope `publications:read`.
     pub fn get(&self, id: &str) -> Request<'a, models::PublicationDetail> {
         Request::new(self.client, &operations::PUBLICATIONS_GET).path_param("id", id).data()
+    }
+}
+
+/// Operations under `publications.ad_codes`.
+#[derive(Debug, Clone, Copy)]
+pub struct PublicationsAdCodes<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> PublicationsAdCodes<'a> {
+    /// The status board of ad codes.
+    ///
+    /// Every verified clip in the organization's campaigns that run clips as paid ads (`config.rights.paidAds`), with where its ad code (a TikTok Spark Ads code, a Meta partnership ad code) stands, and the count per status. The creator is asked for the code when the clip is verified and reminded once, three days later, if none arrived. What needs doing comes first: missing, expired, expiring, received, used. `campaignId` narrows to one campaign. Reads only.
+    ///
+    /// Operation `publications.ad_codes.list`: `GET /api/v1/publications/ad-codes`. Needs: organization token, scope `publications:read`.
+    pub fn list(&self, params: models::PublicationsAdCodesListParams) -> Request<'a, models::AdCodeBoard> {
+        Request::new(self.client, &operations::PUBLICATIONS_AD_CODES_LIST).query(params.to_query()).data()
+    }
+}
+
+/// Operations under `publications.ad_code`.
+#[derive(Debug, Clone, Copy)]
+pub struct PublicationsAdCode<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> PublicationsAdCode<'a> {
+    /// Mark a clip's ad code as used, or take the mark back.
+    ///
+    /// Records that the organization has put the clip's ad code into an ad, so the board (publications.ad_codes.list) stops listing it as waiting; `used: false` takes the mark back. Refused (409) while the creator has given no code. A new code from the creator clears the mark. Needs a member who reviews content. Moves no money.
+    ///
+    /// Operation `publications.ad_code.mark_used`: `PUT /api/v1/publications/{id}/ad-code/used`. Needs: organization token, scope `publications:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn mark_used(&self, id: &str, body: &models::PublicationsAdCodeMarkUsedBody) -> Request<'a, models::PublicationsAdCodeMarkUsedResponse, DryRun> {
+        Request::new(self.client, &operations::PUBLICATIONS_AD_CODE_MARK_USED).path_param("id", id).json_body(body).data()
+    }
+}
+
+/// Operations under `publications.views`.
+#[derive(Debug, Clone, Copy)]
+pub struct PublicationsViews<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> PublicationsViews<'a> {
+    /// Approve a clip's views so they earn.
+    ///
+    /// For a campaign whose `config.controls` hold a creator's views for review (`views: review`): lets the clip's views up to `views` earn (all it has now when absent) and settles it. `approvedViews` on the publication is what was approved; views beyond it wait for the next approval. On a clip whose views are not held this changes nothing.
+    ///
+    /// Operation `publications.views.approve`: `POST /api/v1/publications/{id}/views/approve`. Needs: organization token, scope `publications:write`, scope `money:write`.
+    /// Moves money: also needs `money:write` and counts against the token's daily cap.
+    /// Supports `.dry_run(true)`.
+    pub fn approve(&self, id: &str, body: &models::PublicationsViewsApproveBody) -> Request<'a, models::PublicationsViewsApproveResponse, DryRun> {
+        Request::new(self.client, &operations::PUBLICATIONS_VIEWS_APPROVE).path_param("id", id).json_body(body).data()
     }
 }
 
@@ -911,7 +1192,8 @@ impl<'a> PublicationsMetrics<'a> {
     ///
     /// Operation `publications.metrics.record`: `POST /api/v1/publications/{id}/metrics`. Needs: organization token, scope `publications:write`, scope `money:write`.
     /// Moves money: also needs `money:write` and counts against the token's daily cap.
-    pub fn record(&self, id: &str, body: &models::PublicationsMetricsRecordBody) -> Request<'a, models::PublicationsMetricsRecordResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn record(&self, id: &str, body: &models::PublicationsMetricsRecordBody) -> Request<'a, models::PublicationsMetricsRecordResponse, DryRun> {
         Request::new(self.client, &operations::PUBLICATIONS_METRICS_RECORD).path_param("id", id).json_body(body).data()
     }
 }
@@ -1042,7 +1324,8 @@ impl<'a> Disputes<'a> {
     /// Asks the platform to review a record of one of the organization's campaigns: a publication (invalid_submission, suspicious_views, rule_violation) or a conversion (ineligible_conversion, rule_violation). The platform's team decides and both sides see the decision; no money moves by opening a dispute. One open dispute per record: a second answers 409.
     ///
     /// Operation `disputes.open`: `POST /api/v1/disputes`. Needs: organization token, scope `finance:write`.
-    pub fn open(&self, body: &models::DisputesOpenBody) -> Request<'a, models::Dispute> {
+    /// Supports `.dry_run(true)`.
+    pub fn open(&self, body: &models::DisputesOpenBody) -> Request<'a, models::Dispute, DryRun> {
         Request::new(self.client, &operations::DISPUTES_OPEN).json_body(body).data()
     }
 
@@ -1081,6 +1364,16 @@ pub struct AnalyticsCampaign<'a> {
 }
 
 impl<'a> AnalyticsCampaign<'a> {
+    /// Operations under `analytics.campaign.funnel`.
+    pub fn funnel(&self) -> AnalyticsCampaignFunnel<'a> {
+        AnalyticsCampaignFunnel { client: self.client }
+    }
+
+    /// Operations under `analytics.campaign.clips`.
+    pub fn clips(&self) -> AnalyticsCampaignClips<'a> {
+        AnalyticsCampaignClips { client: self.client }
+    }
+
     /// Campaign analytics.
     ///
     /// Performance of one campaign over a date range: views, publications and cost per thousand views for a clipping campaign; clicks, conversions, revenue and commission for an ambassador campaign, each broken down per creator. Send `Accept: text/csv` for the same report as a CSV file. Reads only.
@@ -1099,6 +1392,40 @@ impl<'a> AnalyticsCampaign<'a> {
     /// This variant asks for `text/csv` and returns the file's text.
     pub fn get_csv(&self, id: &str, params: models::AnalyticsCampaignGetParams) -> Request<'a, String> {
         Request::new(self.client, &operations::ANALYTICS_CAMPAIGN_GET).path_param("id", id).query(params.to_query()).csv()
+    }
+}
+
+/// Operations under `analytics.campaign.funnel`.
+#[derive(Debug, Clone, Copy)]
+pub struct AnalyticsCampaignFunnel<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> AnalyticsCampaignFunnel<'a> {
+    /// Funnel per creator, angle and platform, with CAC and ROAS.
+    ///
+    /// The clip funnel of analytics.campaign.clips.get added up: `totals`, and one row per creator, per angle and per platform, each most viewed first, from views to clicks, sign-ups, paying customers and revenue, with `cacCents` (cost per paying customer) and `roas` (revenue per unit spent) where both sides are known and null otherwise. Customers reach a clip through Click Ambassador's own attribution (a program on another platform, reported with the click id) or, for a Referalli program, through the clip id its link carries as the sub-ID, read back from Referalli within the hour; `customersByClip` says whether they are known yet. For a clipping campaign with a linked referral program. Reads only.
+    ///
+    /// Operation `analytics.campaign.funnel.get`: `GET /api/v1/analytics/campaigns/{id}/funnel`. Needs: organization token, scope `analytics:read`.
+    pub fn get(&self, id: &str) -> Request<'a, models::CampaignFunnel> {
+        Request::new(self.client, &operations::ANALYTICS_CAMPAIGN_FUNNEL_GET).path_param("id", id).data()
+    }
+}
+
+/// Operations under `analytics.campaign.clips`.
+#[derive(Debug, Clone, Copy)]
+pub struct AnalyticsCampaignClips<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> AnalyticsCampaignClips<'a> {
+    /// Funnel per clip.
+    ///
+    /// For a clipping campaign with a linked referral program (`config.referralCampaignId`): every clip, most viewed first, from views to clicks on its own referral link to sign-ups, paying customers and revenue, with its creator and angle, so cost per paying customer can be compared per clip, angle and creator. Numbers that are not known are null; see `customersByClip`. Reads only.
+    ///
+    /// Operation `analytics.campaign.clips.get`: `GET /api/v1/analytics/campaigns/{id}/clips`. Needs: organization token, scope `analytics:read`.
+    pub fn get(&self, id: &str) -> Request<'a, models::ClipFunnel> {
+        Request::new(self.client, &operations::ANALYTICS_CAMPAIGN_CLIPS_GET).path_param("id", id).data()
     }
 }
 
@@ -1127,6 +1454,195 @@ impl<'a> AnalyticsOrganization<'a> {
     /// This variant asks for `text/csv` and returns the file's text.
     pub fn get_csv(&self, params: models::AnalyticsOrganizationGetParams) -> Request<'a, String> {
         Request::new(self.client, &operations::ANALYTICS_ORGANIZATION_GET).query(params.to_query()).csv()
+    }
+}
+
+/// Operations under `reports`.
+#[derive(Debug, Clone, Copy)]
+pub struct Reports<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> Reports<'a> {
+    /// Operations under `reports.campaigns`.
+    pub fn campaigns(&self) -> ReportsCampaigns<'a> {
+        ReportsCampaigns { client: self.client }
+    }
+
+    /// Operations under `reports.settings`.
+    pub fn settings(&self) -> ReportsSettings<'a> {
+        ReportsSettings { client: self.client }
+    }
+
+    /// Operations under `reports.schedule`.
+    pub fn schedule(&self) -> ReportsSchedule<'a> {
+        ReportsSchedule { client: self.client }
+    }
+
+    /// Operations under `reports.digest`.
+    pub fn digest(&self) -> ReportsDigest<'a> {
+        ReportsDigest { client: self.client }
+    }
+}
+
+/// Operations under `reports.campaigns`.
+#[derive(Debug, Clone, Copy)]
+pub struct ReportsCampaigns<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ReportsCampaigns<'a> {
+    /// The campaign report: spend, views, clips, creators and referral totals per campaign.
+    ///
+    /// One row per published campaign over a date range (default: the last seven full days, UTC): what was charged to its budget, views gained on verified clips, how many clips and creators, referral clicks, conversions, attributed revenue and commission. This is the table the weekly report mails (reports.schedule.set). Send `Accept: text/csv` for it as a CSV file. Reads only.
+    ///
+    /// Operation `reports.campaigns.get`: `GET /api/v1/reports/campaigns`. Needs: organization token, scope `analytics:read`.
+    pub fn get(&self, params: models::ReportsCampaignsGetParams) -> Request<'a, Vec<models::CampaignReportRow>> {
+        Request::new(self.client, &operations::REPORTS_CAMPAIGNS_GET).query(params.to_query()).data()
+    }
+
+    /// The campaign report: spend, views, clips, creators and referral totals per campaign.
+    ///
+    /// One row per published campaign over a date range (default: the last seven full days, UTC): what was charged to its budget, views gained on verified clips, how many clips and creators, referral clicks, conversions, attributed revenue and commission. This is the table the weekly report mails (reports.schedule.set). Send `Accept: text/csv` for it as a CSV file. Reads only.
+    ///
+    /// Operation `reports.campaigns.get`: `GET /api/v1/reports/campaigns`. Needs: organization token, scope `analytics:read`.
+    ///
+    /// This variant asks for `text/csv` and returns the file's text.
+    pub fn get_csv(&self, params: models::ReportsCampaignsGetParams) -> Request<'a, String> {
+        Request::new(self.client, &operations::REPORTS_CAMPAIGNS_GET).query(params.to_query()).csv()
+    }
+}
+
+/// Operations under `reports.settings`.
+#[derive(Debug, Clone, Copy)]
+pub struct ReportsSettings<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ReportsSettings<'a> {
+    /// What the organization has scheduled: weekly report, daily digest, data push.
+    ///
+    /// The weekly report's day and recipients, the daily Slack or Discord digest (which service, the hour, when it last went out and why it last failed) and the bucket the weekly data push goes to. Secrets (the webhook address, the bucket's secret key) are never returned. Needs a member who manages the organization. Reads only.
+    ///
+    /// Operation `reports.settings.get`: `GET /api/v1/reports/settings`. Needs: organization token, scope `organization:read`.
+    pub fn get(&self) -> Request<'a, models::ReportingSettings> {
+        Request::new(self.client, &operations::REPORTS_SETTINGS_GET).data()
+    }
+}
+
+/// Operations under `reports.schedule`.
+#[derive(Debug, Clone, Copy)]
+pub struct ReportsSchedule<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ReportsSchedule<'a> {
+    /// Schedule the weekly report by email, or switch it off.
+    ///
+    /// Every week on `weekday` (UTC) the recipients are mailed the organization's campaign report for the seven days before, with a link to the same table as a CSV file (reports.campaigns.get returns it on demand). Recipients are members of the organization; left out, the report goes to the token's holder. The first report goes out the next time the weekday comes round; each week is sent once. `enabled: false` switches it off. Needs a member who manages the organization. Free.
+    ///
+    /// Operation `reports.schedule.set`: `PUT /api/v1/reports/schedule`. Needs: organization token, scope `organization:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, body: &models::ReportsScheduleSetBody) -> Request<'a, models::ReportingSettings, DryRun> {
+        Request::new(self.client, &operations::REPORTS_SCHEDULE_SET).json_body(body).data()
+    }
+}
+
+/// Operations under `reports.digest`.
+#[derive(Debug, Clone, Copy)]
+pub struct ReportsDigest<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ReportsDigest<'a> {
+    /// Send a daily digest to Slack or Discord, or switch it off.
+    ///
+    /// Once a day, from `hourUtc` on, the last 24 hours are posted to the incoming webhook: new applications, drafts waiting for review, spend and the clip that gained the most views. A day in which nothing happened posts nothing; a post that fails is not repeated that day and is shown as `lastError` in reports.settings.get. `url` must be a Slack incoming webhook (https://hooks.slack.com/services/...) or a Discord webhook (https://discord.com/api/webhooks/...): no other address is accepted. It is stored encrypted and never returned. `url: null` switches the digest off. Try the address with reports.digest.test. Needs a member who manages the organization. Free.
+    ///
+    /// Operation `reports.digest.set`: `PUT /api/v1/reports/digest`. Needs: organization token, scope `organization:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, body: &models::ReportsDigestSetBody) -> Request<'a, models::ReportingSettings, DryRun> {
+        Request::new(self.client, &operations::REPORTS_DIGEST_SET).json_body(body).data()
+    }
+
+    /// Post a test line to the digest's webhook.
+    ///
+    /// Posts one line to the saved Slack or Discord webhook now, or to `url` to try an address before saving it (same rule: Slack's or Discord's webhook host only), and answers whether it was accepted (`ok`) or what came back (`error`). It counts as no digest and saves nothing. Answers `conflict` when no webhook is saved and none is sent. It really posts, so there is no dry run.
+    ///
+    /// Operation `reports.digest.test`: `POST /api/v1/reports/digest/test`. Needs: organization token, scope `organization:write`.
+    pub fn test(&self, body: &models::ReportsDigestTestBody) -> Request<'a, models::ReportsDigestTestResponse> {
+        Request::new(self.client, &operations::REPORTS_DIGEST_TEST).json_body(body).data()
+    }
+}
+
+/// Operations under `exports`.
+#[derive(Debug, Clone, Copy)]
+pub struct Exports<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> Exports<'a> {
+    /// Operations under `exports.bucket`.
+    pub fn bucket(&self) -> ExportsBucket<'a> {
+        ExportsBucket { client: self.client }
+    }
+
+    /// Export one dataset of the organization as CSV.
+    ///
+    /// Every row the organization has of one kind: `publications` (each clip with views and what it earned), `participations`, `conversions`, or `earnings` (the ledger: gross, fee and net per earning; needs the scope finance:read and the finance.manage permission). Ids are stable, money is integer cents, times are ISO 8601 UTC. Send `Accept: text/csv` for the file itself; otherwise the same text arrives as `csv`. For a download address instead, or a push to your own bucket, see exports.create. Reads only.
+    ///
+    /// Operation `exports.get`: `GET /api/v1/exports/{dataset}`. Needs: organization token, scope `analytics:read`.
+    pub fn get(&self, dataset: &str) -> Request<'a, models::DatasetExport> {
+        Request::new(self.client, &operations::EXPORTS_GET).path_param("dataset", dataset).data()
+    }
+
+    /// Export one dataset of the organization as CSV.
+    ///
+    /// Every row the organization has of one kind: `publications` (each clip with views and what it earned), `participations`, `conversions`, or `earnings` (the ledger: gross, fee and net per earning; needs the scope finance:read and the finance.manage permission). Ids are stable, money is integer cents, times are ISO 8601 UTC. Send `Accept: text/csv` for the file itself; otherwise the same text arrives as `csv`. For a download address instead, or a push to your own bucket, see exports.create. Reads only.
+    ///
+    /// Operation `exports.get`: `GET /api/v1/exports/{dataset}`. Needs: organization token, scope `analytics:read`.
+    ///
+    /// This variant asks for `text/csv` and returns the file's text.
+    pub fn get_csv(&self, dataset: &str) -> Request<'a, String> {
+        Request::new(self.client, &operations::EXPORTS_GET).path_param("dataset", dataset).csv()
+    }
+
+    /// Export datasets as download links, or push them to the organization's bucket now.
+    ///
+    /// Needs a member who manages the organization. `destination: "link"` (default) writes each chosen dataset to Click Ambassador's file storage and answers one download address per file, good for 15 minutes (`unsupported` on a server without file storage: use exports.get). `destination: "bucket"` writes all four datasets to the bucket saved with exports.bucket.set, as `\<prefix>/\<Monday of this week>/\<dataset>.csv`, replacing an earlier push of the week: the same push that runs by itself every week; it answers `conflict` without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission. Files are written for real, so there is no dry run. Direct delivery to BigQuery is not offered: load the CSV files from your bucket.
+    ///
+    /// Operation `exports.create`: `POST /api/v1/exports`. Needs: organization token, scope `analytics:read`.
+    pub fn create(&self, body: &models::ExportsCreateBody) -> Request<'a, models::ExportResult> {
+        Request::new(self.client, &operations::EXPORTS_CREATE).json_body(body).data()
+    }
+}
+
+/// Operations under `exports.bucket`.
+#[derive(Debug, Clone, Copy)]
+pub struct ExportsBucket<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ExportsBucket<'a> {
+    /// Save the organization's own bucket for the weekly data push.
+    ///
+    /// Every week (from Monday, UTC) the four datasets of exports.get are written to this S3-compatible bucket (Amazon S3, Cloudflare R2, MinIO and the like), as `\<prefix>/\<Monday>/\<dataset>.csv`. The endpoint is a public https address; the key needs permission to put objects under the prefix and nothing else. The secret key is stored encrypted and never returned; leave it out to keep the saved one. Saving does not contact the bucket: exports.create with `destination: "bucket"` pushes now and proves the settings. A push that fails is told to the organization's managers and shown as `lastError`. Needs a member who manages the organization. Free.
+    ///
+    /// Operation `exports.bucket.set`: `PUT /api/v1/exports/bucket`. Needs: organization token, scope `organization:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, body: &models::ExportsBucketSetBody) -> Request<'a, models::ReportingSettings, DryRun> {
+        Request::new(self.client, &operations::EXPORTS_BUCKET_SET).json_body(body).data()
+    }
+
+    /// Forget the organization's bucket and stop the weekly push.
+    ///
+    /// Deletes the saved bucket settings and its secret key. Nothing more is pushed; files already in the bucket are not touched.
+    ///
+    /// Operation `exports.bucket.remove`: `DELETE /api/v1/exports/bucket`. Needs: organization token, scope `organization:write`.
+    /// Destructive: deletes or irreversibly ends something.
+    /// Supports `.dry_run(true)`.
+    pub fn remove(&self) -> Request<'a, models::ReportingSettings, DryRun> {
+        Request::new(self.client, &operations::EXPORTS_BUCKET_REMOVE).data()
     }
 }
 
@@ -1176,8 +1692,37 @@ impl<'a> Creators<'a> {
     /// Puts the creator on the organization's Saved list (created on first use) or takes them off it. Saving also starts the organization's record of the creator as a prospect. Free.
     ///
     /// Operation `creators.save`: `PUT /api/v1/creators/{creatorId}/saved`. Needs: organization token, scope `creators:write`.
-    pub fn save(&self, creator_id: &str, body: &models::CreatorsSaveBody) -> Request<'a, models::CreatorsSaveResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn save(&self, creator_id: &str, body: &models::CreatorsSaveBody) -> Request<'a, models::CreatorsSaveResponse, DryRun> {
         Request::new(self.client, &operations::CREATORS_SAVE).path_param("creatorId", creator_id).json_body(body).data()
+    }
+
+    /// Creators like @x.
+    ///
+    /// Ranks the directory by likeness to one creator, named by `creatorId` or by `handle` (their username here or a social handle). `similarity` is 0 to 100, the points earned as a percent of the points possible, from what Click Ambassador holds: shared categories (30), shared platforms (15), the same follower band by their largest known count (20), the same level (10), and, only when both creators' audience figures were read from the platform's own analytics, the overlap of their audience countries (15), the same largest age group (5) and the share of women (5). A part that cannot be compared has max 0. It does not look at the content of their videos or at engagement: we hold neither. Creators with nothing in common are left out. Reads only.
+    ///
+    /// Operation `creators.similar`: `GET /api/v1/similar-creators`. Needs: organization token, scope `creators:read`.
+    pub fn similar(&self, params: models::CreatorsSimilarParams) -> Request<'a, models::CreatorsSimilarResponse> {
+        Request::new(self.client, &operations::CREATORS_SIMILAR).query(params.to_query()).data()
+    }
+
+    /// Export the organization's creator records as CSV.
+    ///
+    /// Every creator the organization tracks, one row each: username, displayName, platform and handle of their largest account, pipelineStatus, tags (separated by semicolons), notes, source, preferredCompensation, owner (the member's email) and one column per custom field. The `email` column is for importing and is always empty: a creator's address is not given out. Send `Accept: text/csv` for the file itself; otherwise the text comes in `data.csv`. Reads only.
+    ///
+    /// Operation `creators.export`: `GET /api/v1/creators-export`. Needs: organization token, scope `creators:read`.
+    pub fn export(&self) -> Request<'a, models::CreatorsExportResponse> {
+        Request::new(self.client, &operations::CREATORS_EXPORT).data()
+    }
+
+    /// Update the organization's creator records from CSV.
+    ///
+    /// Takes CSV text with a header row: the columns of creators.export, any subset in any order. Each row is matched to a creator already on Click Ambassador by `platform` and `handle`, else by `username`, else by `email`; a row that matches nobody is listed in `unmatched` and nothing is created for it (no accounts, no invitations: use invitations.create with emails or handles for people who are not here yet). Empty cells change nothing; `tags` replace the creator's tags; `owner` is a member's email. Up to 2,000 rows and 900 KB per call. Private to the organization. Free.
+    ///
+    /// Operation `creators.import`: `POST /api/v1/creators-import`. Needs: organization token, scope `creators:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn import(&self, body: &models::CreatorsImportBody) -> Request<'a, models::CreatorsImportResponse, DryRun> {
+        Request::new(self.client, &operations::CREATORS_IMPORT).json_body(body).data()
     }
 }
 
@@ -1190,10 +1735,11 @@ pub struct CreatorsNotes<'a> {
 impl<'a> CreatorsNotes<'a> {
     /// Edit the organization's private notes about a creator.
     ///
-    /// Sets notes, tags, where the creator was found and the pay they prefer. Only the fields sent change; the first call starts the organization's record of the creator as a prospect. The creator never sees any of it. Free.
+    /// Sets notes, tags, where the creator was found, the pay they prefer, the member who owns the relationship and the values of your custom fields (creator_fields.set defines them). Only the fields sent change; the first call starts the organization's record of the creator as a prospect. The creator never sees any of it. Free.
     ///
     /// Operation `creators.notes.update`: `PATCH /api/v1/creators/{creatorId}`. Needs: organization token, scope `creators:write`.
-    pub fn update(&self, creator_id: &str, body: &models::CreatorsNotesUpdateBody) -> Request<'a, models::CreatorRelationship> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, creator_id: &str, body: &models::CreatorsNotesUpdateBody) -> Request<'a, models::CreatorRelationship, DryRun> {
         Request::new(self.client, &operations::CREATORS_NOTES_UPDATE).path_param("creatorId", creator_id).json_body(body).data()
     }
 }
@@ -1210,7 +1756,8 @@ impl<'a> CreatorsPipeline<'a> {
     /// Sets where the creator stands in this organization's recruiting pipeline, forwards or backwards. Invitations, applications and approvals also advance it on their own. Private to the organization. Free.
     ///
     /// Operation `creators.pipeline.set`: `PUT /api/v1/creators/{creatorId}/pipeline`. Needs: organization token, scope `creators:write`.
-    pub fn set(&self, creator_id: &str, body: &models::CreatorsPipelineSetBody) -> Request<'a, models::CreatorRelationship> {
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, creator_id: &str, body: &models::CreatorsPipelineSetBody) -> Request<'a, models::CreatorRelationship, DryRun> {
         Request::new(self.client, &operations::CREATORS_PIPELINE_SET).path_param("creatorId", creator_id).json_body(body).data()
     }
 }
@@ -1275,7 +1822,8 @@ impl<'a> CreatorLists<'a> {
     /// Makes an empty named list to collect creators in, for example a shortlist to invite together (read its members and pass their ids to invitations.create). Free.
     ///
     /// Operation `creator_lists.create`: `POST /api/v1/creator-lists`. Needs: organization token, scope `creators:write`.
-    pub fn create(&self, body: &models::CreatorListsCreateBody) -> Request<'a, models::CreatorList> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::CreatorListsCreateBody) -> Request<'a, models::CreatorList, DryRun> {
         Request::new(self.client, &operations::CREATOR_LISTS_CREATE).json_body(body).data()
     }
 
@@ -1293,7 +1841,8 @@ impl<'a> CreatorLists<'a> {
     /// Changes the list's name; its members stay.
     ///
     /// Operation `creator_lists.rename`: `PATCH /api/v1/creator-lists/{id}`. Needs: organization token, scope `creators:write`.
-    pub fn rename(&self, id: &str, body: &models::CreatorListsRenameBody) -> Request<'a, models::CreatorList> {
+    /// Supports `.dry_run(true)`.
+    pub fn rename(&self, id: &str, body: &models::CreatorListsRenameBody) -> Request<'a, models::CreatorList, DryRun> {
         Request::new(self.client, &operations::CREATOR_LISTS_RENAME).path_param("id", id).json_body(body).data()
     }
 
@@ -1303,7 +1852,8 @@ impl<'a> CreatorLists<'a> {
     ///
     /// Operation `creator_lists.delete`: `DELETE /api/v1/creator-lists/{id}`. Needs: organization token, scope `creators:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn delete(&self, id: &str) -> Request<'a, models::CreatorListsDeleteResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, id: &str) -> Request<'a, models::CreatorListsDeleteResponse, DryRun> {
         Request::new(self.client, &operations::CREATOR_LISTS_DELETE).path_param("id", id).data()
     }
 }
@@ -1320,7 +1870,8 @@ impl<'a> CreatorListsMembers<'a> {
     /// Puts the creator on the list; adding one who is already there changes nothing. Also starts the organization's record of the creator as a prospect. Free.
     ///
     /// Operation `creator_lists.members.add`: `PUT /api/v1/creator-lists/{id}/members/{creatorId}`. Needs: organization token, scope `creators:write`.
-    pub fn add(&self, id: &str, creator_id: &str) -> Request<'a, models::CreatorListsMembersAddResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn add(&self, id: &str, creator_id: &str) -> Request<'a, models::CreatorListsMembersAddResponse, DryRun> {
         Request::new(self.client, &operations::CREATOR_LISTS_MEMBERS_ADD).path_param("id", id).path_param("creatorId", creator_id).data()
     }
 
@@ -1330,7 +1881,8 @@ impl<'a> CreatorListsMembers<'a> {
     ///
     /// Operation `creator_lists.members.remove`: `DELETE /api/v1/creator-lists/{id}/members/{creatorId}`. Needs: organization token, scope `creators:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn remove(&self, id: &str, creator_id: &str) -> Request<'a, models::CreatorListsMembersRemoveResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn remove(&self, id: &str, creator_id: &str) -> Request<'a, models::CreatorListsMembersRemoveResponse, DryRun> {
         Request::new(self.client, &operations::CREATOR_LISTS_MEMBERS_REMOVE).path_param("id", id).path_param("creatorId", creator_id).data()
     }
 }
@@ -1356,7 +1908,8 @@ impl<'a> SavedSearches<'a> {
     /// Stores a set of creator-search filters under a name, optionally with notifications when new creators match (checked about hourly). A member keeps at most 20 saved searches. Free.
     ///
     /// Operation `saved_searches.create`: `POST /api/v1/saved-searches`. Needs: organization token, scope `creators:write`.
-    pub fn create(&self, body: &models::SavedSearchesCreateBody) -> Request<'a, models::SavedSearch> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::SavedSearchesCreateBody) -> Request<'a, models::SavedSearch, DryRun> {
         Request::new(self.client, &operations::SAVED_SEARCHES_CREATE).json_body(body).data()
     }
 
@@ -1365,7 +1918,8 @@ impl<'a> SavedSearches<'a> {
     /// Switches whether the member is told about new matches. Turning it on starts from now: nothing published before is announced.
     ///
     /// Operation `saved_searches.update`: `PATCH /api/v1/saved-searches/{id}`. Needs: organization token, scope `creators:write`.
-    pub fn update(&self, id: &str, body: &models::SavedSearchesUpdateBody) -> Request<'a, models::SavedSearch> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::SavedSearchesUpdateBody) -> Request<'a, models::SavedSearch, DryRun> {
         Request::new(self.client, &operations::SAVED_SEARCHES_UPDATE).path_param("id", id).json_body(body).data()
     }
 
@@ -1375,8 +1929,85 @@ impl<'a> SavedSearches<'a> {
     ///
     /// Operation `saved_searches.delete`: `DELETE /api/v1/saved-searches/{id}`. Needs: organization token, scope `creators:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn delete(&self, id: &str) -> Request<'a, models::SavedSearchesDeleteResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, id: &str) -> Request<'a, models::SavedSearchesDeleteResponse, DryRun> {
         Request::new(self.client, &operations::SAVED_SEARCHES_DELETE).path_param("id", id).data()
+    }
+}
+
+/// Operations under `creator_fields`.
+#[derive(Debug, Clone, Copy)]
+pub struct CreatorFields<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> CreatorFields<'a> {
+    /// The organization's custom fields on creators.
+    ///
+    /// The fields your organization added to its own records about creators (up to 20), each text, number or date. Their values are on creators.get under `customFields`, by field id. Reads only.
+    ///
+    /// Operation `creator_fields.list`: `GET /api/v1/creator-fields`. Needs: organization token, scope `creators:read`.
+    pub fn list(&self) -> Request<'a, Vec<models::CreatorField>> {
+        Request::new(self.client, &operations::CREATOR_FIELDS_LIST).data()
+    }
+
+    /// Replace the organization's custom fields on creators.
+    ///
+    /// Sets the whole list of field definitions. Send a field with its `id` to keep it (and its values) under a new label; leave `id` out to add one. A field left out is removed and its values are no longer shown. Labels must differ: they are the column names of the CSV export and import. Private to the organization; creators never see these. Free.
+    ///
+    /// Operation `creator_fields.set`: `PUT /api/v1/creator-fields`. Needs: organization token, scope `creators:write`.
+    /// Destructive: deletes or irreversibly ends something.
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, body: &models::CreatorFieldsSetBody) -> Request<'a, Vec<models::CreatorField>, DryRun> {
+        Request::new(self.client, &operations::CREATOR_FIELDS_SET).json_body(body).data()
+    }
+}
+
+/// Operations under `creator_tasks`.
+#[derive(Debug, Clone, Copy)]
+pub struct CreatorTasks<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> CreatorTasks<'a> {
+    /// The organization's tasks about creators.
+    ///
+    /// To-dos your team keeps on creators, soonest due first and undated last, each with the creator's name. Filter to one creator or to the ones still open. Reads only.
+    ///
+    /// Operation `creator_tasks.list`: `GET /api/v1/creator-tasks`. Needs: organization token, scope `creators:read`.
+    pub fn list(&self, params: models::CreatorTasksListParams) -> Request<'a, Vec<models::CreatorTaskWithCreator>> {
+        Request::new(self.client, &operations::CREATOR_TASKS_LIST).query(params.to_query()).data()
+    }
+
+    /// Add a task about a creator.
+    ///
+    /// Records something a member has to do about a creator, with an optional due time. When it falls due and is not done, the assignee (the token holder when nobody is assigned) gets one notification and email. Starts the organization's record of the creator as a prospect when there is none. Private to the organization. Free.
+    ///
+    /// Operation `creator_tasks.create`: `POST /api/v1/creator-tasks`. Needs: organization token, scope `creators:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::CreatorTasksCreateBody) -> Request<'a, models::CreatorTask, DryRun> {
+        Request::new(self.client, &operations::CREATOR_TASKS_CREATE).json_body(body).data()
+    }
+
+    /// Edit a task, or mark it done.
+    ///
+    /// Changes the title, due time or assignee, or sets `done`. Only the fields sent change. A new due time is reminded about again; a done task never is.
+    ///
+    /// Operation `creator_tasks.update`: `PATCH /api/v1/creator-tasks/{id}`. Needs: organization token, scope `creators:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::CreatorTasksUpdateBody) -> Request<'a, models::CreatorTask, DryRun> {
+        Request::new(self.client, &operations::CREATOR_TASKS_UPDATE).path_param("id", id).json_body(body).data()
+    }
+
+    /// Delete a task.
+    ///
+    /// Removes one of the organization's tasks about a creator for good, done or not; no reminder is sent for it afterwards. To keep it as history, mark it done with creator_tasks.update instead.
+    ///
+    /// Operation `creator_tasks.delete`: `DELETE /api/v1/creator-tasks/{id}`. Needs: organization token, scope `creators:write`.
+    /// Destructive: deletes or irreversibly ends something.
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, id: &str) -> Request<'a, models::CreatorTasksDeleteResponse, DryRun> {
+        Request::new(self.client, &operations::CREATOR_TASKS_DELETE).path_param("id", id).data()
     }
 }
 
@@ -1401,7 +2032,8 @@ impl<'a> Rules<'a> {
     /// Adds a rule that runs from now on. `auto_approve` accepts applicants as they apply, with the creating member's permissions. `view_milestone` pays `bonusCents` from the campaign budget each time a verified publication reaches `views`, once per publication: that is a standing commitment of money, so creating or changing such a rule needs the scope `money:write` and `bonusCents` within the token's daily cap. The other triggers only notify. View-based triggers are for clipping campaigns.
     ///
     /// Operation `rules.create`: `POST /api/v1/rules`. Needs: organization token, scope `campaigns:write`.
-    pub fn create(&self, body: &models::RulesCreateBody) -> Request<'a, models::AutomationRule> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::RulesCreateBody) -> Request<'a, models::AutomationRule, DryRun> {
         Request::new(self.client, &operations::RULES_CREATE).json_body(body).data()
     }
 
@@ -1410,7 +2042,8 @@ impl<'a> Rules<'a> {
     /// Changes `enabled`, `config` (replaces the rule's settings; the trigger cannot change), or both. A switched-off rule does nothing until switched on again. Thresholds already announced are not announced again.
     ///
     /// Operation `rules.update`: `PATCH /api/v1/rules/{id}`. Needs: organization token, scope `campaigns:write`.
-    pub fn update(&self, id: &str, body: &models::RulesUpdateBody) -> Request<'a, models::AutomationRule> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::RulesUpdateBody) -> Request<'a, models::AutomationRule, DryRun> {
         Request::new(self.client, &operations::RULES_UPDATE).path_param("id", id).json_body(body).data()
     }
 
@@ -1420,7 +2053,8 @@ impl<'a> Rules<'a> {
     ///
     /// Operation `rules.delete`: `DELETE /api/v1/rules/{id}`. Needs: organization token, scope `campaigns:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn delete(&self, id: &str) -> Request<'a, models::RulesDeleteResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, id: &str) -> Request<'a, models::RulesDeleteResponse, DryRun> {
         Request::new(self.client, &operations::RULES_DELETE).path_param("id", id).data()
     }
 }
@@ -1460,7 +2094,8 @@ impl<'a> Webhooks<'a> {
     /// Another https address, other event types (an empty list means all), or `enabled`: false pauses the address, true resumes it and starts its failure count again. An address is paused by itself after 25 failed attempts in a row (`disabledAt`, `disabledReason`); events that happened while it was paused are not sent later.
     ///
     /// Operation `webhooks.update`: `PATCH /api/v1/webhooks/{id}`. Needs: organization token, scope `organization:write`.
-    pub fn update(&self, id: &str, body: &models::WebhooksUpdateBody) -> Request<'a, models::WebhooksUpdateResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::WebhooksUpdateBody) -> Request<'a, models::WebhooksUpdateResponse, DryRun> {
         Request::new(self.client, &operations::WEBHOOKS_UPDATE).path_param("id", id).json_body(body).data()
     }
 
@@ -1470,7 +2105,8 @@ impl<'a> Webhooks<'a> {
     ///
     /// Operation `webhooks.delete`: `DELETE /api/v1/webhooks/{id}`. Needs: organization token, scope `organization:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn delete(&self, id: &str) -> Request<'a, models::WebhooksDeleteResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, id: &str) -> Request<'a, models::WebhooksDeleteResponse, DryRun> {
         Request::new(self.client, &operations::WEBHOOKS_DELETE).path_param("id", id).data()
     }
 
@@ -1620,7 +2256,7 @@ pub struct Assets<'a> {
 impl<'a> Assets<'a> {
     /// The content library and campaign assets.
     ///
-    /// Files and copy the organization gives creators to work with (videos, images, logos, captions), newest first. Without a filter: everything. `campaignId`: one campaign's assets. `library=true`: only assets not tied to a campaign. Reads only.
+    /// Files and copy the organization gives creators to work with (videos, images, logos, captions), newest first. Without a filter: everything. `campaignId`: one campaign's assets. `library=true`: only assets not tied to a campaign. An asset with `angleId` or `platform` belongs to the kit of that angle or platform of its campaign. Reads only.
     ///
     /// Operation `assets.list`: `GET /api/v1/assets`. Needs: organization token, scope `content:read`.
     /// Call `.paginate()` to walk every page.
@@ -1633,7 +2269,8 @@ impl<'a> Assets<'a> {
     /// Adds a file or a piece of copy to the library, or to one campaign when `campaignId` is given; creators with access see it at once. The asset is linked by URL; to store the file here first, see assets.upload_url. Free.
     ///
     /// Operation `assets.create`: `POST /api/v1/assets`. Needs: organization token, scope `content:write`.
-    pub fn create(&self, body: &models::AssetsCreateBody) -> Request<'a, models::Asset> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::AssetsCreateBody) -> Request<'a, models::Asset, DryRun> {
         Request::new(self.client, &operations::ASSETS_CREATE).json_body(body).data()
     }
 
@@ -1651,7 +2288,8 @@ impl<'a> Assets<'a> {
     /// Changes the fields sent and leaves the rest. Setting `campaignId` moves the asset between the library (null) and a campaign of this organization.
     ///
     /// Operation `assets.update`: `PATCH /api/v1/assets/{id}`. Needs: organization token, scope `content:write`.
-    pub fn update(&self, id: &str, body: &models::AssetsUpdateBody) -> Request<'a, models::Asset> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::AssetsUpdateBody) -> Request<'a, models::Asset, DryRun> {
         Request::new(self.client, &operations::ASSETS_UPDATE).path_param("id", id).json_body(body).data()
     }
 
@@ -1661,7 +2299,8 @@ impl<'a> Assets<'a> {
     ///
     /// Operation `assets.delete`: `DELETE /api/v1/assets/{id}`. Needs: organization token, scope `content:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn delete(&self, id: &str) -> Request<'a, models::AssetsDeleteResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, id: &str) -> Request<'a, models::AssetsDeleteResponse, DryRun> {
         Request::new(self.client, &operations::ASSETS_DELETE).path_param("id", id).data()
     }
 }
@@ -1687,7 +2326,8 @@ impl<'a> Conversations<'a> {
     /// Returns the thread between the organization and one creator about `subject` (direct when absent), creating it when it does not exist. A subject must be between this organization and this creator: a campaign the creator takes part in, an invitation or application of theirs, or an order from them. Nothing is sent and the creator sees nothing until messages.send. Free.
     ///
     /// Operation `conversations.start`: `POST /api/v1/conversations`. Needs: organization token, scope `messages:write`.
-    pub fn start(&self, body: &models::ConversationsStartBody) -> Request<'a, models::Conversation> {
+    /// Supports `.dry_run(true)`.
+    pub fn start(&self, body: &models::ConversationsStartBody) -> Request<'a, models::Conversation, DryRun> {
         Request::new(self.client, &operations::CONVERSATIONS_START).json_body(body).data()
     }
 
@@ -1705,7 +2345,8 @@ impl<'a> Conversations<'a> {
     /// Records that the token holder has read the thread up to now and clears its message notifications. Read state is per member: colleagues still see it unread. Free.
     ///
     /// Operation `conversations.mark_read`: `POST /api/v1/conversations/{id}/read`. Needs: organization token, scope `messages:write`.
-    pub fn mark_read(&self, id: &str) -> Request<'a, models::ConversationsMarkReadResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn mark_read(&self, id: &str) -> Request<'a, models::ConversationsMarkReadResponse, DryRun> {
         Request::new(self.client, &operations::CONVERSATIONS_MARK_READ).path_param("id", id).data()
     }
 
@@ -1714,7 +2355,8 @@ impl<'a> Conversations<'a> {
     /// With `blocked` true the creator can no longer write to the organization in any thread (they can still read what was sent), and the organization cannot write to them until it unblocks. Reversible with `blocked` false.
     ///
     /// Operation `conversations.block`: `PUT /api/v1/conversations/{id}/block`. Needs: organization token, scope `messages:write`.
-    pub fn block(&self, id: &str, body: &models::ConversationsBlockBody) -> Request<'a, models::ConversationsBlockResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn block(&self, id: &str, body: &models::ConversationsBlockBody) -> Request<'a, models::ConversationsBlockResponse, DryRun> {
         Request::new(self.client, &operations::CONVERSATIONS_BLOCK).path_param("id", id).json_body(body).data()
     }
 
@@ -1723,7 +2365,8 @@ impl<'a> Conversations<'a> {
     /// Flags the thread for the platform's team, who will read it. Use it for abuse, spam or attempts to move payment off the platform. The creator is not told. A new report reopens one that was resolved.
     ///
     /// Operation `conversations.report`: `POST /api/v1/conversations/{id}/report`. Needs: organization token, scope `messages:write`.
-    pub fn report(&self, id: &str, body: &models::ConversationsReportBody) -> Request<'a, models::ConversationsReportResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn report(&self, id: &str, body: &models::ConversationsReportBody) -> Request<'a, models::ConversationsReportResponse, DryRun> {
         Request::new(self.client, &operations::CONVERSATIONS_REPORT).path_param("id", id).json_body(body).data()
     }
 }
@@ -1766,7 +2409,8 @@ impl<'a> Replies<'a> {
     /// Stores a reusable message text for the whole organization. At most 30: delete one first when full. Free.
     ///
     /// Operation `replies.create`: `POST /api/v1/replies`. Needs: organization token, scope `organization:write`.
-    pub fn create(&self, body: &models::RepliesCreateBody) -> Request<'a, Vec<models::SavedReply>> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::RepliesCreateBody) -> Request<'a, Vec<models::SavedReply>, DryRun> {
         Request::new(self.client, &operations::REPLIES_CREATE).json_body(body).data()
     }
 
@@ -1775,7 +2419,8 @@ impl<'a> Replies<'a> {
     /// Replaces the title and body of the saved reply with this id (creates it when the id is unknown). Returns every saved reply.
     ///
     /// Operation `replies.update`: `PUT /api/v1/replies/{replyId}`. Needs: organization token, scope `organization:write`.
-    pub fn update(&self, reply_id: &str, body: &models::RepliesUpdateBody) -> Request<'a, Vec<models::SavedReply>> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, reply_id: &str, body: &models::RepliesUpdateBody) -> Request<'a, Vec<models::SavedReply>, DryRun> {
         Request::new(self.client, &operations::REPLIES_UPDATE).path_param("replyId", reply_id).json_body(body).data()
     }
 
@@ -1785,7 +2430,8 @@ impl<'a> Replies<'a> {
     ///
     /// Operation `replies.delete`: `DELETE /api/v1/replies/{replyId}`. Needs: organization token, scope `organization:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn delete(&self, reply_id: &str) -> Request<'a, Vec<models::SavedReply>> {
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, reply_id: &str) -> Request<'a, Vec<models::SavedReply>, DryRun> {
         Request::new(self.client, &operations::REPLIES_DELETE).path_param("replyId", reply_id).data()
     }
 }
@@ -1906,7 +2552,8 @@ impl<'a> Orders<'a> {
     /// Asks the creator to revise a delivered order, with a note saying what should change. Uses one of the revisions the package includes; when none are left the call answers 409 and the choice is to approve or to contact the creator. Free.
     ///
     /// Operation `orders.request_revision`: `POST /api/v1/orders/{id}/revision`. Needs: organization token, scope `orders:write`.
-    pub fn request_revision(&self, id: &str, body: &models::OrdersRequestRevisionBody) -> Request<'a, models::Order> {
+    /// Supports `.dry_run(true)`.
+    pub fn request_revision(&self, id: &str, body: &models::OrdersRequestRevisionBody) -> Request<'a, models::Order, DryRun> {
         Request::new(self.client, &operations::ORDERS_REQUEST_REVISION).path_param("id", id).json_body(body).data()
     }
 
@@ -1942,7 +2589,8 @@ impl<'a> Reviews<'a> {
     /// Rates a creator from 1 to 5 with a written review, once per completed participation or completed order. It becomes public on the creator's profile once the creator has reviewed the organization too, or after 14 days, so neither side can answer the other's rating; it cannot be edited afterwards. `privateNote` goes to the platform only. A second review of the same work answers 409.
     ///
     /// Operation `reviews.create`: `POST /api/v1/reviews`. Needs: organization token, scope `reviews:write`.
-    pub fn create(&self, body: &models::ReviewsCreateBody) -> Request<'a, models::Review> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::ReviewsCreateBody) -> Request<'a, models::Review, DryRun> {
         Request::new(self.client, &operations::REVIEWS_CREATE).json_body(body).data()
     }
 
@@ -1951,7 +2599,8 @@ impl<'a> Reviews<'a> {
     /// Flags a review a creator wrote about the organization for the platform's team, with the reason. The review stays visible until an administrator decides. Needs a member who manages the organization.
     ///
     /// Operation `reviews.report`: `POST /api/v1/reviews/{id}/report`. Needs: organization token, scope `reviews:write`.
-    pub fn report(&self, id: &str, body: &models::ReviewsReportBody) -> Request<'a, models::ReviewsReportResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn report(&self, id: &str, body: &models::ReviewsReportBody) -> Request<'a, models::ReviewsReportResponse, DryRun> {
         Request::new(self.client, &operations::REVIEWS_REPORT).path_param("id", id).json_body(body).data()
     }
 }
@@ -1977,7 +2626,8 @@ impl<'a> Notifications<'a> {
     /// Marks the given notifications read, or every unread business notification of the token holder when `ids` is absent. Returns how many changed. Free.
     ///
     /// Operation `notifications.mark_read`: `POST /api/v1/notifications/read`. Needs: organization token, scope `notifications:write`.
-    pub fn mark_read(&self, body: &models::NotificationsMarkReadBody) -> Request<'a, models::NotificationsMarkReadResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn mark_read(&self, body: &models::NotificationsMarkReadBody) -> Request<'a, models::NotificationsMarkReadResponse, DryRun> {
         Request::new(self.client, &operations::NOTIFICATIONS_MARK_READ).json_body(body).data()
     }
 }
@@ -1994,6 +2644,11 @@ impl<'a> Organization<'a> {
         OrganizationPage { client: self.client }
     }
 
+    /// Operations under `organization.verification`.
+    pub fn verification(&self) -> OrganizationVerification<'a> {
+        OrganizationVerification { client: self.client }
+    }
+
     /// Operations under `organization.campaign_defaults`.
     pub fn campaign_defaults(&self) -> OrganizationCampaignDefaults<'a> {
         OrganizationCampaignDefaults { client: self.client }
@@ -2006,7 +2661,7 @@ impl<'a> Organization<'a> {
 
     /// The token's organization.
     ///
-    /// The organization's profile and public company page (tagline, cover, accent colour, links, featured campaign), its platform fee in basis points when it has its own, whether it is verified or suspended, the token holder's role and its public rating. Reads only.
+    /// The organization's profile and public company page (tagline, cover, accent colour, links, featured campaigns, and `page`: its sections, media, theme, sharing and brand guidelines), its `verification` (status, method and when), its platform fee in basis points when it has its own, whether it is verified or suspended, the token holder's role and its public rating. Reads only.
     ///
     /// Operation `organization.get`: `GET /api/v1/organization`. Needs: organization token, scope `organization:read`.
     pub fn get(&self) -> Request<'a, models::Organization> {
@@ -2018,7 +2673,8 @@ impl<'a> Organization<'a> {
     /// Changes the fields sent (website, industry, description, logo address, country, contact email) and leaves the rest; send null to clear one. The name cannot be changed here: it mirrors the sign-in platform. Needs a member who manages the organization.
     ///
     /// Operation `organization.update`: `PATCH /api/v1/organization`. Needs: organization token, scope `organization:write`.
-    pub fn update(&self, body: &models::OrganizationUpdateBody) -> Request<'a, models::Organization> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, body: &models::OrganizationUpdateBody) -> Request<'a, models::Organization, DryRun> {
         Request::new(self.client, &operations::ORGANIZATION_UPDATE).json_body(body).data()
     }
 }
@@ -2032,11 +2688,57 @@ pub struct OrganizationPage<'a> {
 impl<'a> OrganizationPage<'a> {
     /// Edit the public company page.
     ///
-    /// Changes what creators see on the organization's public page: tagline, description, industry, website, logo and cover (as addresses), accent colour (#rrggbb), up to 8 links and the featured campaign (one of this organization's). Only the fields sent change; send null to clear one. Public at once.
+    /// Changes what creators see on the organization's public page, which is at /companies/\<slug> and at the short /\<slug>; `slug` changes that address. The header: tagline, description, industry, website, logo and cover (as addresses), accent colour (#rrggbb), up to 8 links. The page itself: `sections` (their order, and which are hidden), `about`, `values` (3 to 6 cards), `faq`, `gallery` (images and videos), `press`, `contact`, `guidelines` (do's, don'ts, approved and banned claims), `featuredCampaignIds` (pinned, in order; `featuredCampaignId` is the single form of the same thing), `stats` (which figures computed by Click Ambassador the page shows), `videoUrl`, `secondaryColor`, `logoDarkUrl`, `coverFocus`, `coverMobileUrl` (a crop for phones), `theme` (button corners and heading style, from fixed lists) and `seo` (title, description and image of a shared link; `noindex`). An address is one you host or the `url` assets.upload_url returned. Only the fields sent change, each as a whole; send null to clear one. Public at once.
     ///
     /// Operation `organization.page.update`: `PATCH /api/v1/organization/page`. Needs: organization token, scope `organization:write`.
-    pub fn update(&self, body: &models::OrganizationPageUpdateBody) -> Request<'a, models::Organization> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, body: &models::OrganizationPageUpdateBody) -> Request<'a, models::Organization, DryRun> {
         Request::new(self.client, &operations::ORGANIZATION_PAGE_UPDATE).json_body(body).data()
+    }
+
+    /// Recruiting links: visits and applications per source.
+    ///
+    /// A link to the company page or to a campaign listing with `?ref=\<source>` (letters, digits, - and _, like `?ref=tiktok-bio`) is counted under that source, and a creator who arrives by it and applies or joins keeps it on the application. Per source: `visits` (openings of the company page and of listings, one per visitor, page and day; bots are left out), `uniqueVisitors` (different visitors among them, told apart per day by a hash of address and browser that is not kept beyond it), `applicationsStarted` (join forms opened) and `applications` (creators who applied or joined). The row with `source` null counts openings without a ref. Most visited first. Reads only.
+    ///
+    /// Operation `organization.page.sources`: `GET /api/v1/organization/page/sources`. Needs: organization token, scope `analytics:read`.
+    pub fn sources(&self) -> Request<'a, Vec<models::PageSource>> {
+        Request::new(self.client, &operations::ORGANIZATION_PAGE_SOURCES).data()
+    }
+
+    /// Company page and listings in figures.
+    ///
+    /// Over the company page and the organization's campaign listings together: `views` and `uniqueVisitors` (counted as in organization.page.sources), `applicationsStarted` (join forms opened by signed-in creators) and `applicationsFinished` (creators who applied or joined, by any way in), `sections` (for each part of the company page, in how many visits it scrolled into view) and `sources` (the rows of organization.page.sources). Counted from the day visitors were first told apart; earlier openings are in `views` only. Reads only.
+    ///
+    /// Operation `organization.page.analytics`: `GET /api/v1/organization/page/analytics`. Needs: organization token, scope `analytics:read`.
+    pub fn analytics(&self) -> Request<'a, models::PageAnalytics> {
+        Request::new(self.client, &operations::ORGANIZATION_PAGE_ANALYTICS).data()
+    }
+}
+
+/// Operations under `organization.verification`.
+#[derive(Debug, Clone, Copy)]
+pub struct OrganizationVerification<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> OrganizationVerification<'a> {
+    /// Start verifying the organization by its website's domain.
+    ///
+    /// Returns a DNS TXT record to create on the domain of the organization's website (set `website` first). Once it is there, call organization.verification.check. Calling this again for the same domain returns the same record; changing the website afterwards ends the check and a verification made this way. The only method here is DNS. Needs a member who manages the organization. Free.
+    ///
+    /// Operation `organization.verification.start`: `POST /api/v1/organization/verification`. Needs: organization token, scope `organization:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn start(&self) -> Request<'a, models::VerificationRecord, DryRun> {
+        Request::new(self.client, &operations::ORGANIZATION_VERIFICATION_START).data()
+    }
+
+    /// Look for the verification record and verify the organization.
+    ///
+    /// Looks up the TXT record organization.verification.start issued. Found: the organization is `verified` and its page and campaign cards carry the Verified badge. Not found yet: still `pending` (a new DNS record can take up to an hour to be seen); call again later. `unverified` when no check was started.
+    ///
+    /// Operation `organization.verification.check`: `POST /api/v1/organization/verification/check`. Needs: organization token, scope `organization:write`.
+    pub fn check(&self) -> Request<'a, models::OrganizationVerification> {
+        Request::new(self.client, &operations::ORGANIZATION_VERIFICATION_CHECK).data()
     }
 }
 
@@ -2061,7 +2763,8 @@ impl<'a> OrganizationCampaignDefaults<'a> {
     /// Replaces the whole set with what is sent; a field left out is no longer a default. Affects only drafts created afterwards with useDefaults, never an existing campaign.
     ///
     /// Operation `organization.campaign_defaults.update`: `PUT /api/v1/organization/campaign-defaults`. Needs: organization token, scope `organization:write`.
-    pub fn update(&self, body: &models::OrganizationCampaignDefaultsUpdateBody) -> Request<'a, models::CampaignDefaults> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, body: &models::OrganizationCampaignDefaultsUpdateBody) -> Request<'a, models::CampaignDefaults, DryRun> {
         Request::new(self.client, &operations::ORGANIZATION_CAMPAIGN_DEFAULTS_UPDATE).json_body(body).data()
     }
 }
@@ -2088,7 +2791,8 @@ impl<'a> OrganizationAiKey<'a> {
     ///
     /// Operation `organization.ai_key.remove`: `DELETE /api/v1/organization/ai-key`. Needs: organization token, scope `organization:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn remove(&self) -> Request<'a, models::OrganizationAiKeyRemoveResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn remove(&self) -> Request<'a, models::OrganizationAiKeyRemoveResponse, DryRun> {
         Request::new(self.client, &operations::ORGANIZATION_AI_KEY_REMOVE).data()
     }
 }
@@ -2114,7 +2818,8 @@ impl<'a> Brands<'a> {
     /// Adds a brand campaigns can run under, with its website, description and logo address. Needs a member who manages the organization. Free.
     ///
     /// Operation `brands.create`: `POST /api/v1/brands`. Needs: organization token, scope `organization:write`.
-    pub fn create(&self, body: &models::BrandsCreateBody) -> Request<'a, models::Brand> {
+    /// Supports `.dry_run(true)`.
+    pub fn create(&self, body: &models::BrandsCreateBody) -> Request<'a, models::Brand, DryRun> {
         Request::new(self.client, &operations::BRANDS_CREATE).json_body(body).data()
     }
 
@@ -2123,7 +2828,8 @@ impl<'a> Brands<'a> {
     /// Replaces the brand's name, website, description and logo address with what is sent; a field left out is cleared. Campaigns under the brand show the change at once.
     ///
     /// Operation `brands.update`: `PUT /api/v1/brands/{id}`. Needs: organization token, scope `organization:write`.
-    pub fn update(&self, id: &str, body: &models::BrandsUpdateBody) -> Request<'a, models::Brand> {
+    /// Supports `.dry_run(true)`.
+    pub fn update(&self, id: &str, body: &models::BrandsUpdateBody) -> Request<'a, models::Brand, DryRun> {
         Request::new(self.client, &operations::BRANDS_UPDATE).path_param("id", id).json_body(body).data()
     }
 
@@ -2133,7 +2839,8 @@ impl<'a> Brands<'a> {
     ///
     /// Operation `brands.delete`: `DELETE /api/v1/brands/{id}`. Needs: organization token, scope `organization:write`.
     /// Destructive: deletes or irreversibly ends something.
-    pub fn delete(&self, id: &str) -> Request<'a, models::BrandsDeleteResponse> {
+    /// Supports `.dry_run(true)`.
+    pub fn delete(&self, id: &str) -> Request<'a, models::BrandsDeleteResponse, DryRun> {
         Request::new(self.client, &operations::BRANDS_DELETE).path_param("id", id).data()
     }
 }
@@ -2190,6 +2897,11 @@ pub struct Profile<'a> {
 }
 
 impl<'a> Profile<'a> {
+    /// Operations under `profile.referrals`.
+    pub fn referrals(&self) -> ProfileReferrals<'a> {
+        ProfileReferrals { client: self.client }
+    }
+
     /// Operations under `profile.trust`.
     pub fn trust(&self) -> ProfileTrust<'a> {
         ProfileTrust { client: self.client }
@@ -2211,11 +2923,28 @@ impl<'a> Profile<'a> {
 
     /// Edit the creator's profile.
     ///
-    /// Changes only the fields sent; the public page (when listed) shows them at once. Images are given as https URLs: files cannot be uploaded through the API. `listedPublicly: false` removes the creator from the public directory. A taken or reserved username answers 409 or 422.
+    /// Changes only the fields sent; the public page (when listed) shows them at once. Images are given as https URLs: files cannot be uploaded through the API. `listedPublicly: false` removes the creator from the public directory. `showcaseClips: true` lets the companies the creator worked with show their verified clips on public pages (with an earnings band, never the amount); false takes them down at once. A taken or reserved username answers 409 or 422.
     ///
     /// Operation `profile.update`: `PATCH /api/v1/creator/profile`. Needs: creator token, scope `profile:write`.
     pub fn update(&self, body: &models::ProfileUpdateBody) -> Request<'a, models::CreatorProfile> {
         Request::new(self.client, &operations::PROFILE_UPDATE).json_body(body).data()
+    }
+}
+
+/// Operations under `profile.referrals`.
+#[derive(Debug, Clone, Copy)]
+pub struct ProfileReferrals<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ProfileReferrals<'a> {
+    /// The creator's invite link for other creators, and what it earned.
+    ///
+    /// `url` is the creator's own link to share with creators who are not on Click Ambassador yet; whoever signs up through it within 30 days counts as invited by them. A clipping campaign whose terms carry `creatorReferralBonusCents` pays that bonus to the inviter, from its budget and once per invited creator, when the invited creator gets a first clip verified there; it is held like any earning, and not paid when both accounts are one person. `invited` counts sign-ups; `bonuses` what was earned per currency, reversed ones left out. Reads only.
+    ///
+    /// Operation `profile.referrals.get`: `GET /api/v1/creator/profile/referrals`. Needs: creator token, scope `profile:read`.
+    pub fn get(&self) -> Request<'a, models::CreatorReferrals> {
+        Request::new(self.client, &operations::PROFILE_REFERRALS_GET).data()
     }
 }
 
@@ -2272,6 +3001,11 @@ impl<'a> SocialAccounts<'a> {
     /// Operations under `social_accounts.verification`.
     pub fn verification(&self) -> SocialAccountsVerification<'a> {
         SocialAccountsVerification { client: self.client }
+    }
+
+    /// Operations under `social_accounts.message_code`.
+    pub fn message_code(&self) -> SocialAccountsMessageCode<'a> {
+        SocialAccountsMessageCode { client: self.client }
     }
 
     /// Operations under `social_accounts.connect`.
@@ -2331,6 +3065,32 @@ impl<'a> SocialAccountsVerification<'a> {
     /// Operation `social_accounts.verification.check`: `POST /api/v1/creator/social-accounts/{id}/verification/check`. Needs: creator token, scope `profile:write`.
     pub fn check(&self, id: &str) -> Request<'a, models::SocialAccountsVerificationCheckResponse> {
         Request::new(self.client, &operations::SOCIAL_ACCOUNTS_VERIFICATION_CHECK).path_param("id", id).data()
+    }
+}
+
+/// Operations under `social_accounts.message_code`.
+#[derive(Debug, Clone, Copy)]
+pub struct SocialAccountsMessageCode<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> SocialAccountsMessageCode<'a> {
+    /// Send a code to the account as a direct message.
+    ///
+    /// Sends a code to the account as a direct message from Click Ambassador's own account on that platform (Instagram today); the creator reads it there and gives it to social_accounts.message_code.confirm. It arrives within a few minutes and may land in message requests. The code is never returned here. A new one can be sent every two minutes (429 before that), and it lasts 30 minutes. Platforms where no message can be sent answer 422 `unsupported`: use the bio code or sign-in.
+    ///
+    /// Operation `social_accounts.message_code.send`: `POST /api/v1/creator/social-accounts/{id}/message-code`. Needs: creator token, scope `profile:write`.
+    pub fn send(&self, id: &str) -> Request<'a, models::SocialAccountsMessageCodeSendResponse> {
+        Request::new(self.client, &operations::SOCIAL_ACCOUNTS_MESSAGE_CODE_SEND).path_param("id", id).data()
+    }
+
+    /// Confirm the code received by direct message.
+    ///
+    /// `verified: true` proves the account is the creator's (`ownershipProof: dm_code`); the follower count stays self-reported. `false` means the code is wrong; five wrong tries void it and a new one must be sent.
+    ///
+    /// Operation `social_accounts.message_code.confirm`: `POST /api/v1/creator/social-accounts/{id}/message-code/confirm`. Needs: creator token, scope `profile:write`.
+    pub fn confirm(&self, id: &str, body: &models::SocialAccountsMessageCodeConfirmBody) -> Request<'a, models::SocialAccountsMessageCodeConfirmResponse> {
+        Request::new(self.client, &operations::SOCIAL_ACCOUNTS_MESSAGE_CODE_CONFIRM).path_param("id", id).json_body(body).data()
     }
 }
 
@@ -2665,6 +3425,11 @@ impl<'a> CreatorCampaigns<'a> {
         CreatorCampaignsAssets { client: self.client }
     }
 
+    /// Operations under `creator.campaigns.clips`.
+    pub fn clips(&self) -> CreatorCampaignsClips<'a> {
+        CreatorCampaignsClips { client: self.client }
+    }
+
     /// The creator's campaigns, applications and invitations.
     ///
     /// Every campaign the creator is part of, newest first, each with their participation and a `group`: `clipping` and `ambassador` (accepted, running), `pendingApplications` (waiting for the business), `invitations` (invited, not answered: accept with creator.campaigns.join, decline with creator.participations.withdraw) and `completed`. Rejected and withdrawn participations are left out. Reads only.
@@ -2680,8 +3445,8 @@ impl<'a> CreatorCampaigns<'a> {
     /// The full offer: brief, what it pays, requirements, application questions and perks, plus this creator's participation and whether they qualify (with the reasons when not). Works for campaigns the public cannot see but this creator can: their invite-only and paused ones. A campaign the creator may not see reads as not found. Reads only.
     ///
     /// Operation `creator.campaigns.get`: `GET /api/v1/creator/campaigns/{id}`. Needs: creator token, scope `applications:read`.
-    pub fn get(&self, id: &str) -> Request<'a, models::CreatorCampaignOffer> {
-        Request::new(self.client, &operations::CREATOR_CAMPAIGNS_GET).path_param("id", id).data()
+    pub fn get(&self, id: &str, params: models::CreatorCampaignsGetParams) -> Request<'a, models::CreatorCampaignOffer> {
+        Request::new(self.client, &operations::CREATOR_CAMPAIGNS_GET).path_param("id", id).query(params.to_query()).data()
     }
 
     /// Join a campaign, apply to it, or accept an invitation to it.
@@ -2704,11 +3469,28 @@ pub struct CreatorCampaignsAssets<'a> {
 impl<'a> CreatorCampaignsAssets<'a> {
     /// A campaign's source material.
     ///
-    /// The files and links the business provides for a campaign (footage, logos, guidelines). Accepted participants get everything; anyone else who may view the campaign gets only the assets open to them. `canDownload` is false for view-only assets. Reads only.
+    /// The files and links the business provides for a campaign (footage, logos, guidelines). Accepted participants get everything; anyone else who may view the campaign gets only the assets open to them. `canDownload` is false for view-only assets. An asset may be made for one of the brief's angles (`angleId`) or one platform (`platform`); `angle` and `platform` narrow the list to that kit, which always includes the assets made for every angle and platform. Reads only.
     ///
     /// Operation `creator.campaigns.assets.list`: `GET /api/v1/creator/campaigns/{id}/assets`. Needs: creator token, scope `applications:read`.
-    pub fn list(&self, id: &str) -> Request<'a, Vec<models::CreatorCampaignAsset>> {
-        Request::new(self.client, &operations::CREATOR_CAMPAIGNS_ASSETS_LIST).path_param("id", id).data()
+    pub fn list(&self, id: &str, params: models::CreatorCampaignsAssetsListParams) -> Request<'a, Vec<models::CreatorCampaignAsset>> {
+        Request::new(self.client, &operations::CREATOR_CAMPAIGNS_ASSETS_LIST).path_param("id", id).query(params.to_query()).data()
+    }
+}
+
+/// Operations under `creator.campaigns.clips`.
+#[derive(Debug, Clone, Copy)]
+pub struct CreatorCampaignsClips<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> CreatorCampaignsClips<'a> {
+    /// The creator's clips with their referral links.
+    ///
+    /// For a clipping campaign that also enters its creators in a referral program: each of the creator's clips with its own referral link (put it in the caption or bio of that clip), its views, the clicks on the link and, where known, the sign-ups, paying customers and commission it brought. Numbers that are not known are null. Reads only.
+    ///
+    /// Operation `creator.campaigns.clips.funnel`: `GET /api/v1/creator/campaigns/{id}/clips/funnel`. Needs: creator token, scope `content:read`.
+    pub fn funnel(&self, id: &str) -> Request<'a, models::ClipFunnel> {
+        Request::new(self.client, &operations::CREATOR_CAMPAIGNS_CLIPS_FUNNEL).path_param("id", id).data()
     }
 }
 
@@ -2879,7 +3661,7 @@ pub struct CreatorPublicationsAdCode<'a> {
 impl<'a> CreatorPublicationsAdCode<'a> {
     /// Give the brand the ad code of a clip, or withdraw it.
     ///
-    /// In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings, Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`; send null to withdraw it. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no money.
+    /// In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings, Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`, with `expiresAt` when the platform gave the code an end date (a TikTok Spark code is generated for 7, 30, 60 or 365 days), so the brand is warned before it lapses; send null to withdraw it. The creator is asked for it when the clip is verified and reminded once if none arrives. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no money.
     ///
     /// Operation `creator.publications.ad_code.set`: `PUT /api/v1/creator/publications/{id}/ad-code`. Needs: creator token, scope `content:write`.
     pub fn set(&self, id: &str, body: &models::CreatorPublicationsAdCodeSetBody) -> Request<'a, models::CreatorPublicationsAdCodeSetResponse> {
@@ -3498,8 +4280,8 @@ impl<'a> PublicCampaigns<'a> {
     /// The offer page of a listed campaign: the brief, what a creator earns, who qualifies, application questions and perks. A campaign that is not publicly listed reads as not found. Needs no credentials.
     ///
     /// Operation `public.campaigns.get`: `GET /api/v1/public/campaigns/{id}`. No credentials needed.
-    pub fn get(&self, id: &str) -> Request<'a, models::PublicCampaign> {
-        Request::new(self.client, &operations::PUBLIC_CAMPAIGNS_GET).path_param("id", id).data()
+    pub fn get(&self, id: &str, params: models::PublicCampaignsGetParams) -> Request<'a, models::PublicCampaign> {
+        Request::new(self.client, &operations::PUBLIC_CAMPAIGNS_GET).path_param("id", id).query(params.to_query()).data()
     }
 }
 
@@ -3539,7 +4321,7 @@ impl<'a> PublicCompanies<'a> {
 
     /// One company page.
     ///
-    /// A company's public page: description, brands, visible reviews by creators and its open campaigns (`page` pages those). A suspended company or one without an open campaign reads as not found. Needs no credentials.
+    /// A company's public page: description, its sections (about, value cards, results, top creators, gallery, questions, press, brand guidelines, contact), featured campaigns, `trust` figures computed from records, brands, visible reviews by creators and its open campaigns (`page` pages those). A suspended company or one without an open campaign reads as not found. Needs no credentials.
     ///
     /// Operation `public.companies.get`: `GET /api/v1/public/companies/{slug}`. No credentials needed.
     pub fn get(&self, slug: &str, params: models::PublicCompaniesGetParams) -> Request<'a, models::PublicCompany> {
