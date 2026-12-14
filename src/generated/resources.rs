@@ -434,7 +434,7 @@ impl<'a> Campaigns<'a> {
 
     /// Update a draft, paused or budget-exhausted campaign.
     ///
-    /// Changes the fields sent and leaves the rest. Only a draft, paused or budget-exhausted campaign can be edited; a running one must be paused first (campaigns.pause). After publishing, `config` is fixed here: rates, caps and the other money terms of a clipping campaign change with campaigns.terms.update, on a running campaign too. The one exception is `{"config": {"onBudgetExhausted": "pause" | "end"}}` sent alone: it changes on any published campaign, running too, and `end` on a campaign whose budget is already used up completes it at once. Two more travel alone the same way: `{"config": {"funding": {"autoTopUp": {belowCents, amountCents, maxPerMonthCents?}}}}` (or `autoTopUp: null` to switch it off) changes the automatic top-up of a rolling-funded campaign in any published status, running too, and nothing else of `funding`; `{"config": {"controls": \[...]}}` replaces the rules of a published ambassador campaign while it is paused or budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). A connected program's credentials cannot be written here.
+    /// Changes the fields sent and leaves the rest. Only a draft, paused or budget-exhausted campaign can be edited; a running one must be paused first (campaigns.pause). After publishing, `config` is fixed here: rates, caps and the other money terms of a clipping campaign change with campaigns.terms.update, on a running campaign too. The one exception is `{"config": {"onBudgetExhausted": "pause" | "end"}}` sent alone: it changes on any published campaign, running too, and `end` on a campaign whose budget is already used up completes it at once. Two more travel alone the same way: `{"config": {"funding": {"autoTopUp": {belowCents, amountCents, maxPerMonthCents?}}}}` (or `autoTopUp: null` to switch it off) changes the automatic top-up of a rolling-funded campaign in any published status, running too, and nothing else of `funding`; `{"config": {"controls": \[...]}}` replaces the rules of a published ambassador campaign while it is paused or budget-exhausted (a clipping campaign's controls change with campaigns.terms.update). Not terms, so they change on a scheduled or running campaign too, alone or together: `name`, `description`, `listed`, and `accessMode` when the change tightens access (public to application or invite_only, application to invite_only; loosening is refused); creators who joined keep their place and pending applications stay pending. A connected program's credentials cannot be written here.
     ///
     /// Operation `campaigns.update`: `PATCH /api/v1/campaigns/{id}`. Needs: organization token, scope `campaigns:write`.
     /// Supports `.dry_run(true)`.
@@ -444,7 +444,7 @@ impl<'a> Campaigns<'a> {
 
     /// Compare a campaign document with the live campaign, changing nothing.
     ///
-    /// Send the campaign as you want it (the fields of campaigns.update, and `listing` as campaigns.listing.update takes it); the answer lists every field that differs, with its value now (`from`), in the document (`to`) and the operation that would make the change (`via`): campaigns.update, campaigns.terms.update for the money terms of a published clipping campaign, campaigns.listing.update, campaigns.fund or campaigns.budget.lower for the budget of a published one. Only the fields sent are compared; an object sent (`config`, `eligibility`, `brief`, `listing`) stands for the whole object, so a field it leaves out reads as removed (`to: null`). Defaults, key order and date spelling make no difference. A connected referral program is not part of the document. Needs the permission to manage campaigns. Nothing is changed, with or without dry_run; a change the campaign's status would refuse is still listed, and its operation's own dry run says so.
+    /// Send the campaign as you want it (the fields of campaigns.update, and `listing` as campaigns.listing.update takes it); the answer lists every field that differs, with its value now (`from`), in the document (`to`) and the operation that would make the change (`via`): campaigns.update, campaigns.terms.update for the money terms of a published clipping campaign, campaigns.listing.update, campaigns.fund or campaigns.budget.lower for the budget of a published one. Only the fields sent are compared; an object sent (`config`, `eligibility`, `brief`, `listing`) stands for the whole object, so a field it leaves out reads as removed (`to: null`). With `partial: true` the document is a patch instead: inside `config`, `eligibility`, `brief` and `listing` too only the fields sent are compared, down through nested objects (path `config.cpmCentsByPlatform.tiktok`), a field left out is never a difference, and `null` asks for a field's removal; the operation in `via` still takes the whole object or field, so send it the merged value. Defaults, key order and date spelling make no difference. A connected referral program is not part of the document. Needs the permission to manage campaigns. Nothing is changed, with or without dry_run; a change the campaign's status would refuse is still listed, and its operation's own dry run says so.
     ///
     /// Operation `campaigns.diff`: `POST /api/v1/campaigns/{id}/diff`. Needs: organization token, scope `campaigns:read`.
     /// Supports `.dry_run(true)`.
@@ -495,7 +495,7 @@ impl<'a> Campaigns<'a> {
 
     /// Cancel a campaign, optionally refunding its unspent budget at once.
     ///
-    /// Calls a campaign off before or while it runs. Creators are told, nothing more is earned, and earnings already recorded stay owed. Cannot be undone. The unspent budget returns by itself once no earning is still waiting out its hold; with `refund: true` (needs the finance.manage permission) what is unspent now is sent back in the same call and the answer's `refund` says how much and by which route. Money reserved for earnings on hold is not part of it: what remains of it after the holds returns by itself. A card refund is sent at once; the bank usually shows it within 5 to 10 business days. dry_run=true answers what would be refunded.
+    /// Calls a campaign off before or while it runs. Creators are told, nothing more is earned, and earnings already recorded stay owed. Cannot be undone. The unspent budget returns by itself once no earning is still waiting out its hold; with `refund: true` (needs the finance.manage permission) what is unspent now is sent back in the same call and the answer's `refund` says how much and by which route. Money reserved for earnings on hold is not part of it: what remains of it after the holds returns by itself. A card refund is sent at once; the bank usually shows it within 5 to 10 business days, and the payment provider gives no arrival date, so none is returned: `refund.refunds` carries what it did answer for each payment refunded, its refund id (`providerRefundId`) and `status` at that moment. dry_run=true answers what would be refunded.
     ///
     /// Operation `campaigns.cancel`: `POST /api/v1/campaigns/{id}/cancel`. Needs: organization token, scope `campaigns:write`.
     /// Destructive: deletes or irreversibly ends something.
@@ -537,7 +537,7 @@ impl<'a> Campaigns<'a> {
 
     /// Return a finished campaign's unspent budget to the business.
     ///
-    /// For a completed or cancelled campaign: sends the money paid in and not earned by creators back to the original payment methods, newest payment first, and lowers the budget by the same amount. This also happens by itself once no earning of the campaign is still waiting out its hold, so calling it is only needed to get the money sooner. Answers refundedCents 0 when nothing is left. Money returns to the business, so nothing counts against the daily spending cap, but money:write is still required.
+    /// For a completed or cancelled campaign: sends the money paid in and not earned by creators back to the original payment methods, newest payment first, and lowers the budget by the same amount. This also happens by itself once no earning of the campaign is still waiting out its hold, so calling it is only needed to get the money sooner. Answers refundedCents 0 when nothing is left. `refunds` carries the payment provider's refund id and status for each payment refunded; it gives no arrival date, so none is returned. Money returns to the business, so nothing counts against the daily spending cap, but money:write is still required.
     ///
     /// Operation `campaigns.refund`: `POST /api/v1/campaigns/{id}/refund`. Needs: organization token, scope `finance:write`, scope `money:write`.
     /// Moves money: also needs `money:write` and counts against the token's daily cap.
@@ -662,7 +662,7 @@ impl<'a> CampaignsListing<'a> {
 
     /// Replace a campaign's listing.
     ///
-    /// Replaces the whole listing with what is sent (read it first with campaigns.listing.get and send it back changed). Images are given as https addresses: cover and up to 8 gallery images. Allowed in every status except archived, also while the campaign runs; it never changes the terms creators agreed to. Free.
+    /// Replaces the whole listing with what is sent (read it first with campaigns.listing.get and send it back changed). `headline` and `summary` are shown on the card and the campaign page in place of the campaign's name and description. Images are given as https addresses: cover and up to 8 gallery images. Allowed in every status except archived, also while the campaign runs; it never changes the terms creators agreed to. Free.
     ///
     /// Operation `campaigns.listing.update`: `PUT /api/v1/campaigns/{id}/listing`. Needs: organization token, scope `campaigns:write`.
     /// Supports `.dry_run(true)`.
@@ -763,7 +763,7 @@ impl<'a> Participations<'a> {
 
     /// List a campaign's participants and applications.
     ///
-    /// Everyone who joined, applied to or was invited into one campaign, with the creator's public identity. Filter by status (`applied` and `pending_approval` are the ones waiting for a decision; `waitlisted` ones are accepted and waiting for a seat under eligibility.maxActiveCreators) and by `shortlisted`. Each row carries a `score`, 0 to 100, computed when read from records only (verified audience 20, verified views 25, approval rate 25, completed campaigns 15, a category the campaign asks for 15), with its parts; `sort=score` puts the strongest first. Reads only.
+    /// Everyone who joined, applied to or was invited into one campaign, with the creator's public identity. Filter by status (`applied` and `pending_approval` are the ones waiting for a decision; `waitlisted` ones are accepted and waiting for a seat under eligibility.maxActiveCreators) and by `shortlisted`. Each row carries a `score`, 0 to 100, computed when read from records only (verified audience 20, which no creator can newly earn: platform analytics are no longer read; verified views 25, approval rate 25, completed campaigns 15, a category the campaign asks for 15), with its parts; `sort=score` puts the strongest first. Reads only.
     ///
     /// Operation `participations.list`: `GET /api/v1/participations`. Needs: organization token, scope `participations:read`.
     /// Call `.paginate()` to walk every page.
@@ -1522,7 +1522,7 @@ pub struct ReportsSettings<'a> {
 impl<'a> ReportsSettings<'a> {
     /// What the organization has scheduled: weekly report, daily digest, data push.
     ///
-    /// The weekly report's day and recipients, the daily Slack or Discord digest (which service, the hour, when it last went out and why it last failed) and the bucket the weekly data push goes to. Secrets (the webhook address, the bucket's secret key) are never returned. Needs a member who manages the organization. Reads only.
+    /// The weekly report's day and recipients, the daily Slack or Discord digest (which service, the hour, when it last went out and why it last failed) and the bucket and the BigQuery dataset the weekly data push goes to. Secrets (the webhook address, the bucket's secret key, the service account's key) are never returned. Needs a member who manages the organization. Reads only.
     ///
     /// Operation `reports.settings.get`: `GET /api/v1/reports/settings`. Needs: organization token, scope `organization:read`.
     pub fn get(&self) -> Request<'a, models::ReportingSettings> {
@@ -1587,6 +1587,11 @@ impl<'a> Exports<'a> {
         ExportsBucket { client: self.client }
     }
 
+    /// Operations under `exports.bigquery`.
+    pub fn bigquery(&self) -> ExportsBigquery<'a> {
+        ExportsBigquery { client: self.client }
+    }
+
     /// Export one dataset of the organization as CSV.
     ///
     /// Every row the organization has of one kind: `publications` (each clip with views and what it earned), `participations`, `conversions`, or `earnings` (the ledger: gross, fee and net per earning; needs the scope finance:read and the finance.manage permission). Ids are stable, money is integer cents, times are ISO 8601 UTC. Send `Accept: text/csv` for the file itself; otherwise the same text arrives as `csv`. For a download address instead, or a push to your own bucket, see exports.create. Reads only.
@@ -1607,9 +1612,9 @@ impl<'a> Exports<'a> {
         Request::new(self.client, &operations::EXPORTS_GET).path_param("dataset", dataset).csv()
     }
 
-    /// Export datasets as download links, or push them to the organization's bucket now.
+    /// Export datasets as download links, or push them to the organization's bucket or BigQuery dataset now.
     ///
-    /// Needs a member who manages the organization. `destination: "link"` (default) writes each chosen dataset to Click Ambassador's file storage and answers one download address per file, good for 15 minutes (`unsupported` on a server without file storage: use exports.get). `destination: "bucket"` writes all four datasets to the bucket saved with exports.bucket.set, as `\<prefix>/\<Monday of this week>/\<dataset>.csv`, replacing an earlier push of the week: the same push that runs by itself every week; it answers `conflict` without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission. Files are written for real, so there is no dry run. Direct delivery to BigQuery is not offered: load the CSV files from your bucket.
+    /// Needs a member who manages the organization. `destination: "link"` (default) writes each chosen dataset to Click Ambassador's file storage and answers one download address per file, good for 15 minutes (`unsupported` on a server without file storage: use exports.get). `destination: "bucket"` writes all four datasets to the bucket saved with exports.bucket.set, as `\<prefix>/\<Monday of this week>/\<dataset>.csv`, replacing an earlier push of the week: the same push that runs by itself every week; it answers `conflict` without a saved bucket. `earnings` needs the scope finance:read and the finance.manage permission. `destination: "bigquery"` loads every dataset that has rows into the BigQuery dataset saved with exports.bigquery.set, each into the table of its name (`publications`, `earnings`, `participations`, `conversions`), replacing the table's rows, with one load job per table; `loaded.tables` gives each job's id and its state when it was read once (`PENDING`, `RUNNING` or `DONE`). An error BigQuery reports at once fails the call; a job still running can fail afterwards, which only BigQuery's job history shows. It answers `conflict` without a saved dataset. Click Ambassador has not yet run this load against a real BigQuery project: the requests follow Google's documentation and are tested against a stand-in, so try it with exports.create before relying on the weekly run. Files are written for real, so there is no dry run.
     ///
     /// Operation `exports.create`: `POST /api/v1/exports`. Needs: organization token, scope `analytics:read`.
     pub fn create(&self, body: &models::ExportsCreateBody) -> Request<'a, models::ExportResult> {
@@ -1643,6 +1648,35 @@ impl<'a> ExportsBucket<'a> {
     /// Supports `.dry_run(true)`.
     pub fn remove(&self) -> Request<'a, models::ReportingSettings, DryRun> {
         Request::new(self.client, &operations::EXPORTS_BUCKET_REMOVE).data()
+    }
+}
+
+/// Operations under `exports.bigquery`.
+#[derive(Debug, Clone, Copy)]
+pub struct ExportsBigquery<'a> {
+    pub(crate) client: &'a Client,
+}
+
+impl<'a> ExportsBigquery<'a> {
+    /// Save the organization's BigQuery dataset for the weekly data load.
+    ///
+    /// Every week (from Monday, UTC) each dataset of exports.get that has rows is loaded into this BigQuery dataset, into the table of its name (`publications`, `earnings`, `participations`, `conversions`): a load job per table that replaces the table's rows, with the column types detected by BigQuery from the CSV. `serviceAccountKey` is the key file (JSON) of a Google service account that may create load jobs in the project (role BigQuery Job User) and write the dataset's tables (BigQuery Data Editor on the dataset); the dataset must exist. Only its `client_email` and `private_key` are kept, encrypted, and the key is never returned; leave it out to keep the saved one. Click Ambassador calls oauth2.googleapis.com and bigquery.googleapis.com and no other address, whatever the key file names. Saving does not contact Google: exports.create with `destination: "bigquery"` loads now and proves the settings. A load that fails is told to the organization's managers and shown as `lastError`. Click Ambassador has not yet run this load against a real BigQuery project: the requests follow Google's documentation and are tested against a stand-in, so try it with exports.create before relying on the weekly run. Needs a member who manages the organization. Free.
+    ///
+    /// Operation `exports.bigquery.set`: `PUT /api/v1/exports/bigquery`. Needs: organization token, scope `organization:write`.
+    /// Supports `.dry_run(true)`.
+    pub fn set(&self, body: &models::ExportsBigquerySetBody) -> Request<'a, models::ReportingSettings, DryRun> {
+        Request::new(self.client, &operations::EXPORTS_BIGQUERY_SET).json_body(body).data()
+    }
+
+    /// Forget the organization's BigQuery dataset and stop the weekly load.
+    ///
+    /// Deletes the saved project, dataset and service-account key. Nothing more is loaded; tables already in BigQuery are not touched.
+    ///
+    /// Operation `exports.bigquery.remove`: `DELETE /api/v1/exports/bigquery`. Needs: organization token, scope `organization:write`.
+    /// Destructive: deletes or irreversibly ends something.
+    /// Supports `.dry_run(true)`.
+    pub fn remove(&self) -> Request<'a, models::ReportingSettings, DryRun> {
+        Request::new(self.client, &operations::EXPORTS_BIGQUERY_REMOVE).data()
     }
 }
 
@@ -2724,11 +2758,10 @@ pub struct OrganizationVerification<'a> {
 impl<'a> OrganizationVerification<'a> {
     /// Start verifying the organization by its website's domain.
     ///
-    /// Returns a DNS TXT record to create on the domain of the organization's website (set `website` first). Once it is there, call organization.verification.check. Calling this again for the same domain returns the same record; changing the website afterwards ends the check and a verification made this way. The only method here is DNS. Needs a member who manages the organization. Free.
+    /// Returns a DNS TXT record to create on the domain of the organization's website (set `website` first). Once it is there, call organization.verification.check. Calling this again for the same domain returns the same record; changing the website afterwards ends the check and a verification made this way. The only method here is DNS. Needs a member who manages the organization. Free. There is no dry run: the record's value is made and stored by this call, and one from a call that stores nothing would never verify.
     ///
     /// Operation `organization.verification.start`: `POST /api/v1/organization/verification`. Needs: organization token, scope `organization:write`.
-    /// Supports `.dry_run(true)`.
-    pub fn start(&self) -> Request<'a, models::VerificationRecord, DryRun> {
+    pub fn start(&self) -> Request<'a, models::VerificationRecord> {
         Request::new(self.client, &operations::ORGANIZATION_VERIFICATION_START).data()
     }
 
@@ -3003,19 +3036,9 @@ impl<'a> SocialAccounts<'a> {
         SocialAccountsVerification { client: self.client }
     }
 
-    /// Operations under `social_accounts.message_code`.
-    pub fn message_code(&self) -> SocialAccountsMessageCode<'a> {
-        SocialAccountsMessageCode { client: self.client }
-    }
-
-    /// Operations under `social_accounts.connect`.
-    pub fn connect(&self) -> SocialAccountsConnect<'a> {
-        SocialAccountsConnect { client: self.client }
-    }
-
     /// The creator's social accounts and their verification state.
     ///
-    /// Each account with whether ownership is proven and how, whether the follower count is the platform's own, and the pending bio code if verification was started. Also the status read after social_accounts.connect.start: `oauthConnected` turns true once the creator finished signing in. Reads only.
+    /// Each account with whether ownership is proven and how, whether the follower count is the platform's own, and the pending bio code if verification was started. Reads only.
     ///
     /// Operation `social_accounts.list`: `GET /api/v1/creator/social-accounts`. Needs: creator token, scope `profile:read`.
     pub fn list(&self) -> Request<'a, Vec<models::CreatorSocialAccount>> {
@@ -3024,7 +3047,7 @@ impl<'a> SocialAccounts<'a> {
 
     /// Add a social account.
     ///
-    /// Adds an account from a handle or profile link. Ownership starts unproven and a follower count given here is self-reported; prove ownership with social_accounts.verification.start (bio code) or social_accounts.connect.start (platform sign-in). An account another creator has verified answers 409.
+    /// Adds an account from a handle or profile link. Ownership starts unproven and a follower count given here is self-reported; prove ownership with social_accounts.verification.start (a code in the bio). An account another creator has verified answers 409.
     ///
     /// Operation `social_accounts.add`: `POST /api/v1/creator/social-accounts`. Needs: creator token, scope `profile:write`.
     pub fn add(&self, body: &models::SocialAccountsAddBody) -> Request<'a, models::CreatorSocialAccount> {
@@ -3033,7 +3056,7 @@ impl<'a> SocialAccounts<'a> {
 
     /// Remove a social account.
     ///
-    /// Deletes one of the creator's social accounts with its verification and stored platform sign-in. Publications already submitted from it stay. Adding it again starts unverified.
+    /// Deletes one of the creator's social accounts with its verification. Publications already submitted from it stay. Adding it again starts unverified.
     ///
     /// Operation `social_accounts.remove`: `DELETE /api/v1/creator/social-accounts/{id}`. Needs: creator token, scope `profile:write`.
     /// Destructive: deletes or irreversibly ends something.
@@ -3065,49 +3088,6 @@ impl<'a> SocialAccountsVerification<'a> {
     /// Operation `social_accounts.verification.check`: `POST /api/v1/creator/social-accounts/{id}/verification/check`. Needs: creator token, scope `profile:write`.
     pub fn check(&self, id: &str) -> Request<'a, models::SocialAccountsVerificationCheckResponse> {
         Request::new(self.client, &operations::SOCIAL_ACCOUNTS_VERIFICATION_CHECK).path_param("id", id).data()
-    }
-}
-
-/// Operations under `social_accounts.message_code`.
-#[derive(Debug, Clone, Copy)]
-pub struct SocialAccountsMessageCode<'a> {
-    pub(crate) client: &'a Client,
-}
-
-impl<'a> SocialAccountsMessageCode<'a> {
-    /// Send a code to the account as a direct message.
-    ///
-    /// Sends a code to the account as a direct message from Click Ambassador's own account on that platform (Instagram today); the creator reads it there and gives it to social_accounts.message_code.confirm. It arrives within a few minutes and may land in message requests. The code is never returned here. A new one can be sent every two minutes (429 before that), and it lasts 30 minutes. Platforms where no message can be sent answer 422 `unsupported`: use the bio code or sign-in.
-    ///
-    /// Operation `social_accounts.message_code.send`: `POST /api/v1/creator/social-accounts/{id}/message-code`. Needs: creator token, scope `profile:write`.
-    pub fn send(&self, id: &str) -> Request<'a, models::SocialAccountsMessageCodeSendResponse> {
-        Request::new(self.client, &operations::SOCIAL_ACCOUNTS_MESSAGE_CODE_SEND).path_param("id", id).data()
-    }
-
-    /// Confirm the code received by direct message.
-    ///
-    /// `verified: true` proves the account is the creator's (`ownershipProof: dm_code`); the follower count stays self-reported. `false` means the code is wrong; five wrong tries void it and a new one must be sent.
-    ///
-    /// Operation `social_accounts.message_code.confirm`: `POST /api/v1/creator/social-accounts/{id}/message-code/confirm`. Needs: creator token, scope `profile:write`.
-    pub fn confirm(&self, id: &str, body: &models::SocialAccountsMessageCodeConfirmBody) -> Request<'a, models::SocialAccountsMessageCodeConfirmResponse> {
-        Request::new(self.client, &operations::SOCIAL_ACCOUNTS_MESSAGE_CODE_CONFIRM).path_param("id", id).json_body(body).data()
-    }
-}
-
-/// Operations under `social_accounts.connect`.
-#[derive(Debug, Clone, Copy)]
-pub struct SocialAccountsConnect<'a> {
-    pub(crate) client: &'a Client,
-}
-
-impl<'a> SocialAccountsConnect<'a> {
-    /// Start connecting an account by signing in with the platform.
-    ///
-    /// Returns the URL where the creator signs in with TikTok, Instagram, YouTube, Facebook or X. A person must open it in a browser where they are signed in to Click Ambassador as this creator; an agent cannot finish this step. It expires after a few minutes. Afterwards social_accounts.list shows the account with `oauthConnected: true`. Changes nothing until the person completes it; answers 501 for a platform that is not configured.
-    ///
-    /// Operation `social_accounts.connect.start`: `POST /api/v1/creator/social-accounts/connect`. Needs: creator token, scope `profile:write`.
-    pub fn start(&self, body: &models::SocialAccountsConnectStartBody) -> Request<'a, models::SocialAccountsConnectStartResponse> {
-        Request::new(self.client, &operations::SOCIAL_ACCOUNTS_CONNECT_START).json_body(body).data()
     }
 }
 
@@ -4267,7 +4247,7 @@ pub struct PublicCampaigns<'a> {
 impl<'a> PublicCampaigns<'a> {
     /// Browse campaigns open to creators.
     ///
-    /// The public marketplace: running campaigns anyone may join or apply to, from organizations in good standing. Invite-only and unpublished campaigns never appear. Needs no credentials. A creator token gets the same list with its own participation status and more filters from marketplace.campaigns.search.
+    /// The public marketplace: running campaigns anyone may join or apply to, from organizations in good standing. Invite-only, unpublished and unlisted campaigns never appear, and a referral program that is part of a clipping campaign is shown inside that one (`headline.referral`), not as its own entry. Needs no credentials. A creator token gets the same list with its own participation status and more filters from marketplace.campaigns.search.
     ///
     /// Operation `public.campaigns.list`: `GET /api/v1/public/campaigns`. No credentials needed.
     /// Call `.paginate()` to walk every page.
@@ -4277,7 +4257,7 @@ impl<'a> PublicCampaigns<'a> {
 
     /// One public campaign: brief, terms and requirements.
     ///
-    /// The offer page of a listed campaign: the brief, what a creator earns, who qualifies, application questions and perks. A campaign that is not publicly listed reads as not found. Needs no credentials.
+    /// The offer page of a listed campaign: the brief, what a creator earns, who qualifies, application questions and perks. Also opens an unlisted campaign (`listed: false`) and a referral program shown inside a clipping campaign (`headline.partOf`). A campaign that is not running, or is invite-only, reads as not found. Needs no credentials.
     ///
     /// Operation `public.campaigns.get`: `GET /api/v1/public/campaigns/{id}`. No credentials needed.
     pub fn get(&self, id: &str, params: models::PublicCampaignsGetParams) -> Request<'a, models::PublicCampaign> {

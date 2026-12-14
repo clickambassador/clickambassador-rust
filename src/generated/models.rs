@@ -59,9 +59,12 @@ pub struct CampaignsCreateBody {
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(rename = "brandId", default, skip_serializing_if = "Option::is_none")]
     pub brand_id: Option<Option<String>>,
-    /// One of: `public`, `application`, `invite_only`.
+    /// Who may join. After publishing it can only be tightened: public to application or invite_only, application to invite_only. One of: `public`, `application`, `invite_only`.
     #[serde(rename = "accessMode", default, skip_serializing_if = "Option::is_none")]
     pub access_mode: Option<String>,
+    /// Default true. False keeps the campaign out of the marketplace, search, recommendations, the company page and the sitemap, while it runs as before: its address and invite links still open it, and linked campaigns still enter creators in it. A referral program that is part of a listed clipping campaign (campaigns.referral.link) is never listed on its own, whatever this says: it is shown inside that campaign.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed: Option<bool>,
     /// RFC 3339 timestamp.
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(rename = "startsAt", default, skip_serializing_if = "Option::is_none")]
@@ -193,9 +196,12 @@ pub struct CampaignsUpdateBody {
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(rename = "brandId", default, skip_serializing_if = "Option::is_none")]
     pub brand_id: Option<Option<String>>,
-    /// One of: `public`, `application`, `invite_only`.
+    /// Who may join. After publishing it can only be tightened: public to application or invite_only, application to invite_only. One of: `public`, `application`, `invite_only`.
     #[serde(rename = "accessMode", default, skip_serializing_if = "Option::is_none")]
     pub access_mode: Option<String>,
+    /// Default true. False keeps the campaign out of the marketplace, search, recommendations, the company page and the sitemap, while it runs as before: its address and invite links still open it, and linked campaigns still enter creators in it. A referral program that is part of a listed clipping campaign (campaigns.referral.link) is never listed on its own, whatever this says: it is shown inside that campaign.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed: Option<bool>,
     /// RFC 3339 timestamp.
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(rename = "startsAt", default, skip_serializing_if = "Option::is_none")]
@@ -321,9 +327,12 @@ pub struct CampaignsDiffBody {
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(rename = "brandId", default, skip_serializing_if = "Option::is_none")]
     pub brand_id: Option<Option<String>>,
-    /// One of: `public`, `application`, `invite_only`.
+    /// Who may join. After publishing it can only be tightened: public to application or invite_only, application to invite_only. One of: `public`, `application`, `invite_only`.
     #[serde(rename = "accessMode", default, skip_serializing_if = "Option::is_none")]
     pub access_mode: Option<String>,
+    /// Default true. False keeps the campaign out of the marketplace, search, recommendations, the company page and the sitemap, while it runs as before: its address and invite links still open it, and linked campaigns still enter creators in it. A referral program that is part of a listed clipping campaign (campaigns.referral.link) is never listed on its own, whatever this says: it is shown inside that campaign.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed: Option<bool>,
     /// RFC 3339 timestamp.
     /// `Some(None)` sends an explicit null (clears the value); `None` leaves it out.
     #[serde(rename = "startsAt", default, skip_serializing_if = "Option::is_none")]
@@ -352,9 +361,12 @@ pub struct CampaignsDiffBody {
     /// Integer cents.
     #[serde(rename = "budgetCents", default, skip_serializing_if = "Option::is_none")]
     pub budget_cents: Option<i64>,
-    /// The whole listing, as campaigns.listing.update takes it.
+    /// The whole listing, as campaigns.listing.update takes it; with `partial`, the fields of it to compare.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listing: Option<CampaignsDiffBodyListing>,
+    /// Compare only the fields present in the document, at every depth of `config`, `eligibility`, `brief` and `listing`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partial: Option<bool>,
 }
 
 /// Who may join. Every field is optional; an empty object lets anyone in
@@ -441,7 +453,7 @@ pub struct CampaignsDiffBodyBrief {
     pub example_urls: Option<Vec<String>>,
 }
 
-/// The whole listing, as campaigns.listing.update takes it
+/// The whole listing, as campaigns.listing.update takes it; with `partial`, the fields of it to compare
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CampaignsDiffBodyListing {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -449,6 +461,12 @@ pub struct CampaignsDiffBodyListing {
     /// The language the listing's own text is written in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub translations: Option<BTreeMap<String, CampaignsDiffBodyListingTranslationsValue>>,
@@ -546,7 +564,7 @@ pub struct CampaignsTermsUpdateBodyConfig {
     /// A different base rate by the creator's country (the country on their profile, not where the viewers are: platforms do not report that), like {"US": 500}. Wins over cpmCentsByPlatform.
     #[serde(rename = "cpmCentsByCountry", default, skip_serializing_if = "Option::is_none")]
     pub cpm_cents_by_country: Option<BTreeMap<String, i64>>,
-    /// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile. `audience`: the country most of the creator's viewers are in, where a connected account's own analytics say so (audience `verified`); a creator without verified audience figures is paid the platform or base rate, never a country rate on their own word. One of: `profile`, `audience`.
+    /// Which country cpmCentsByCountry reads. `profile` (the default): the country on the creator's profile. `audience`: the country most of the creator's viewers are in, where the platform's own analytics said so (audience `verified`; no longer read, so no creator can newly get it); a creator without verified audience figures is paid the platform or base rate, never a country rate on their own word. One of: `profile`, `audience`.
     #[serde(rename = "countryRateBasis", default, skip_serializing_if = "Option::is_none")]
     pub country_rate_basis: Option<String>,
     /// A different rate from a view count upward, ascending by fromViews.
@@ -634,7 +652,7 @@ pub struct CampaignsTermsUpdateBodyConfigControlsItemWhen {
     pub min_followers: Option<i64>,
     #[serde(rename = "maxFollowers", default, skip_serializing_if = "Option::is_none")]
     pub max_followers: Option<i64>,
-    /// Whether the creator's audience figures were read from a platform's own analytics.
+    /// Whether the creator's audience figures were read from a platform's own analytics. Platform analytics are no longer read, so no creator can newly get this: only figures read from a YouTube channel earlier carry it.
     #[serde(rename = "verifiedAudience", default, skip_serializing_if = "Option::is_none")]
     pub verified_audience: Option<bool>,
     /// Creators whose profile country is one of these; a creator without a country never matches.
@@ -777,6 +795,12 @@ pub struct CampaignsListingUpdateBody {
     /// The language the listing's own text is written in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub translations: Option<BTreeMap<String, CampaignsListingUpdateBodyTranslationsValue>>,
@@ -908,7 +932,7 @@ pub struct RateCardsSaveBody {
     #[serde(rename = "campaignType")]
     pub campaign_type: String,
     /// The shape participations.terms.set takes for that campaign type.
-    pub terms: BTreeMap<String, Value>,
+    pub terms: BTreeMap<String, Option<Value>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -1155,10 +1179,10 @@ pub struct ReportsDigestTestBody {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ExportsCreateBody {
-    /// For `link`; a bucket push always writes all four.
+    /// For `link`; a bucket push always writes all four, a BigQuery load every one that has rows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub datasets: Option<Vec<String>>,
-    /// One of: `link`, `bucket`.
+    /// One of: `link`, `bucket`, `bigquery`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination: Option<String>,
 }
@@ -1179,6 +1203,18 @@ pub struct ExportsBucketSetBody {
     /// Folder inside the bucket; `clickambassador` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefix: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExportsBigquerySetBody {
+    /// The Google Cloud project id, like acme-analytics.
+    #[serde(rename = "projectId")]
+    pub project_id: String,
+    /// The BigQuery dataset, which must exist.
+    pub dataset: String,
+    /// The service account's key file, the JSON text as Google gave it. Required the first time.
+    #[serde(rename = "serviceAccountKey", default, skip_serializing_if = "Option::is_none")]
+    pub service_account_key: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2052,17 +2088,6 @@ pub struct SocialAccountsAddBody {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct SocialAccountsMessageCodeConfirmBody {
-    pub code: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct SocialAccountsConnectStartBody {
-    /// One of: `tiktok`, `instagram`, `youtube`, `facebook`, `x`.
-    pub platform: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct SavedAnswersCreateBody {
     pub title: String,
     pub body: String,
@@ -2246,7 +2271,7 @@ pub struct PayoutProfileUpdateBody {
     /// Not below the platform minimum (creator.balance.get).
     #[serde(rename = "minThresholdCents", default, skip_serializing_if = "Option::is_none")]
     pub min_threshold_cents: Option<i64>,
-    /// on_request: only creator.payouts.request pays. weekly: Mondays. monthly: the 1st. One of: `on_request`, `weekly`, `monthly`.
+    /// on_request (the default): earnings from every campaign wait in one balance until creator.payouts.request withdraws them. weekly: withdrawn automatically on Mondays. monthly: on the 1st. Nothing below the minimum goes out either way. One of: `on_request`, `weekly`, `monthly`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schedule: Option<String>,
 }
@@ -2535,8 +2560,10 @@ pub struct AccountOrganization {
     /// UUID.
     #[serde(rename = "featuredCampaignId")]
     pub featured_campaign_id: Option<String>,
-    pub page: Value,
-    pub verification: Option<Value>,
+    /// The company page's sections, media, theme, sharing settings and brand guidelines.
+    pub page: AccountOrganizationPage,
+    /// A domain check that was started; `verifiedAt` says whether it passed.
+    pub verification: Option<AccountOrganizationVerification>,
     pub country: Option<String>,
     #[serde(rename = "contactEmail")]
     pub contact_email: Option<String>,
@@ -2556,6 +2583,165 @@ pub struct AccountOrganization {
     pub created_at: String,
     /// One of: `owner`, `admin`, `campaign_manager`, `recruiter`, `analyst`, `finance`, `viewer`.
     pub role: String,
+}
+
+/// The company page's sections, media, theme, sharing settings and brand guidelines
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPage {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sections: Option<AccountOrganizationPageSections>,
+    /// Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<String>,
+    /// Why creators work with the company: none, or 3 to 6 cards.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub values: Option<Vec<AccountOrganizationPageValuesItem>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faq: Option<Vec<AccountOrganizationPageFaqItem>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gallery: Option<Vec<AccountOrganizationPageGalleryItem>>,
+    /// "As seen on": where the company was written about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub press: Option<Vec<AccountOrganizationPagePressItem>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact: Option<Vec<AccountOrganizationPageContactItem>>,
+    /// Campaigns of this organization pinned to the top of the page, in this order, while they are listed.
+    #[serde(rename = "featuredCampaignIds", default, skip_serializing_if = "Option::is_none")]
+    pub featured_campaign_ids: Option<Vec<String>>,
+    /// Which computed figures the page shows. Each appears only once there are enough records behind it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<Vec<String>>,
+    /// A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link. URI.
+    #[serde(rename = "videoUrl", default, skip_serializing_if = "Option::is_none")]
+    pub video_url: Option<String>,
+    /// With the accent colour, shades the band behind the page header.
+    #[serde(rename = "secondaryColor", default, skip_serializing_if = "Option::is_none")]
+    pub secondary_color: Option<String>,
+    /// The logo shown to visitors whose device uses a dark theme. URI.
+    #[serde(rename = "logoDarkUrl", default, skip_serializing_if = "Option::is_none")]
+    pub logo_dark_url: Option<String>,
+    /// The point of the cover image that stays in view when it is cropped, in percent from the left and from the top.
+    #[serde(rename = "coverFocus", default, skip_serializing_if = "Option::is_none")]
+    pub cover_focus: Option<AccountOrganizationPageCoverFocus>,
+    /// A cover cropped for phones, shown in place of the cover on screens narrower than 640 px. URI.
+    #[serde(rename = "coverMobileUrl", default, skip_serializing_if = "Option::is_none")]
+    pub cover_mobile_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<AccountOrganizationPageTheme>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seo: Option<AccountOrganizationPageSeo>,
+    /// Brand guidelines, shown on the company page and linked from every campaign's brief.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guidelines: Option<AccountOrganizationPageGuidelines>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageSections {
+    /// Sections in the order the page shows them; ones left out follow in the usual order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<Vec<String>>,
+    /// Sections the page leaves out. `campaigns` is always shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageValuesItem {
+    /// One of: `dollar`, `bolt`, `clock`, `shield`, `heart`, `star`, `users`, `chart`, `message`, `globe`.
+    pub icon: String,
+    pub title: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageFaqItem {
+    pub question: String,
+    pub answer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageGalleryItem {
+    /// One of: `image`, `video`.
+    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
+    pub type_: Option<String>,
+    /// An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a YouTube or TikTok link. URI.
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPagePressItem {
+    pub name: String,
+    /// URI.
+    pub url: String,
+    /// URI.
+    #[serde(rename = "logoUrl", default, skip_serializing_if = "Option::is_none")]
+    pub logo_url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageContactItem {
+    /// Like Email or Discord.
+    pub label: String,
+    /// An email address or a link. One of several shapes; see the API reference.
+    pub value: Value,
+}
+
+/// The point of the cover image that stays in view when it is cropped, in percent from the left and from the top
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageCoverFocus {
+    pub x: i64,
+    pub y: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageTheme {
+    /// Corners of the page's buttons: rounded, pill or square. One of: `rounded`, `pill`, `square`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub buttons: Option<String>,
+    /// How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or caps (capitals). One of: `heavy`, `medium`, `caps`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headings: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageSeo {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The picture a shared link shows; the cover otherwise. URI.
+    #[serde(rename = "imageUrl", default, skip_serializing_if = "Option::is_none")]
+    pub image_url: Option<String>,
+    /// Asks search engines not to list the company page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub noindex: Option<bool>,
+}
+
+/// Brand guidelines, shown on the company page and linked from every campaign's brief
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationPageGuidelines {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dos: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub donts: Option<Vec<String>>,
+    #[serde(rename = "approvedClaims", default, skip_serializing_if = "Option::is_none")]
+    pub approved_claims: Option<Vec<String>>,
+    #[serde(rename = "bannedClaims", default, skip_serializing_if = "Option::is_none")]
+    pub banned_claims: Option<Vec<String>>,
+}
+
+/// A domain check that was started; `verifiedAt` says whether it passed
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AccountOrganizationVerification {
+    /// One of: `dns`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -2663,6 +2849,7 @@ pub struct Campaign {
     /// One of: `public`, `application`, `invite_only`.
     #[serde(rename = "accessMode")]
     pub access_mode: String,
+    pub listed: bool,
     /// RFC 3339 timestamp.
     #[serde(rename = "startsAt")]
     pub starts_at: Option<String>,
@@ -2671,11 +2858,14 @@ pub struct Campaign {
     pub ends_at: Option<String>,
     pub platforms: Vec<String>,
     pub industry: Option<String>,
-    pub eligibility: BTreeMap<String, Value>,
-    /// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server.
-    pub config: BTreeMap<String, Value>,
-    pub brief: BTreeMap<String, Value>,
-    pub presentation: BTreeMap<String, Value>,
+    /// Who may join. Every field is optional; an empty object lets anyone in.
+    pub eligibility: CampaignEligibility,
+    /// Compensation and program settings, by campaign type. A connected program's credentials are reduced to their kind; secrets never leave the server. One of several shapes; see the API reference.
+    pub config: Value,
+    /// The creative brief creators work from. Publishing needs `objective`.
+    pub brief: CampaignBrief,
+    /// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update).
+    pub presentation: CampaignPresentation,
     pub currency: String,
     #[serde(rename = "budgetCents")]
     pub budget_cents: i64,
@@ -2704,9 +2894,181 @@ pub struct Campaign {
     pub created_at: String,
 }
 
+/// Who may join. Every field is optional; an empty object lets anyone in
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignEligibility {
+    /// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<Vec<String>>,
+    /// Platforms a creator needs a connected account on; empty means the campaign's platforms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
+    /// Followers needed on one connected account; 0, null or absent means no minimum.
+    #[serde(rename = "minFollowers", default, skip_serializing_if = "Option::is_none")]
+    pub min_followers: Option<i64>,
+    /// Category slugs from public.categories.list the creator must work in; empty means any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Only creators with a verified social account.
+    #[serde(rename = "requireVerifiedAccount", default, skip_serializing_if = "Option::is_none")]
+    pub require_verified_account: Option<bool>,
+    /// Public campaigns: hold joiners until a member approves them.
+    #[serde(rename = "requireApproval", default, skip_serializing_if = "Option::is_none")]
+    pub require_approval: Option<bool>,
+    /// Application campaigns: accept eligible applicants without review.
+    #[serde(rename = "autoApprove", default, skip_serializing_if = "Option::is_none")]
+    pub auto_approve: Option<bool>,
+    /// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no limit.
+    #[serde(rename = "maxActiveCreators", default, skip_serializing_if = "Option::is_none")]
+    pub max_active_creators: Option<i64>,
+}
+
+/// The creative brief creators work from. Publishing needs `objective`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignBrief {
+    /// Required to publish. What the content should achieve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    /// Key points to get across.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
+    #[serde(rename = "requiredMentions", default, skip_serializing_if = "Option::is_none")]
+    pub required_mentions: Option<Vec<String>>,
+    /// Names that must be said out loud in the video, checked against what is heard in a draft.
+    #[serde(rename = "spokenMentions", default, skip_serializing_if = "Option::is_none")]
+    pub spoken_mentions: Option<Vec<String>>,
+    /// Hashtags every publication must carry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    /// Things creators must not say.
+    #[serde(rename = "prohibitedClaims", default, skip_serializing_if = "Option::is_none")]
+    pub prohibited_claims: Option<Vec<String>>,
+    /// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angles: Option<Vec<Value>>,
+    /// How long a clip should be, like 15 to 45 seconds.
+    #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
+    pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
+    /// Captions, format, watermark and similar rules.
+    #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
+    pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
+    #[serde(rename = "platformNotes", default, skip_serializing_if = "Option::is_none")]
+    pub platform_notes: Option<BTreeMap<String, String>>,
+    /// The ad disclosure creators must use, like #ad.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
+    /// How and when to post.
+    #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
+    pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
+    #[serde(rename = "exampleUrls", default, skip_serializing_if = "Option::is_none")]
+    pub example_urls: Option<Vec<String>>,
+}
+
+/// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignPresentation {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sections: Option<CampaignPresentationSections>,
+    /// The language the listing's own text is written in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translations: Option<BTreeMap<String, CampaignPresentationTranslationsValue>>,
+    /// URI.
+    #[serde(rename = "coverUrl", default, skip_serializing_if = "Option::is_none")]
+    pub cover_url: Option<String>,
+    /// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gallery: Option<Vec<Value>>,
+    /// Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero.
+    #[serde(rename = "liveStats", default, skip_serializing_if = "Option::is_none")]
+    pub live_stats: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faq: Option<Vec<CampaignPresentationFaqItem>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub questions: Option<Vec<CampaignPresentationQuestionsItem>>,
+    #[serde(rename = "welcomeMessage", default, skip_serializing_if = "Option::is_none")]
+    pub welcome_message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub perks: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignPresentationSections {
+    /// Sections in the order the listing shows them; ones left out follow in the usual order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<Vec<String>>,
+    /// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignPresentationTranslationsValue {
+    /// The listing's title, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// In place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faq: Option<Vec<CampaignPresentationTranslationsValueFaqItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignPresentationTranslationsValueFaqItem {
+    pub question: String,
+    pub answer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignPresentationFaqItem {
+    pub question: String,
+    pub answer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignPresentationQuestionsItem {
+    pub id: String,
+    pub label: String,
+    /// One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
+    #[serde(rename = "type")]
+    pub type_: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required: Option<bool>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CampaignsGetResponse {
     pub campaign: Campaign,
+    /// On an ambassador campaign: the listed clipping campaign that enters its creators in this program (campaigns.referral.link). While set, the marketplace shows this program inside that campaign and not as its own card; its address still opens. Null otherwise. UUID.
+    #[serde(rename = "partOf")]
+    pub part_of: Option<String>,
     pub brand: Option<Brand>,
     pub budget: CampaignsGetResponseBudget,
     /// Participant count per participation status; statuses with none are absent.
@@ -2764,7 +3126,7 @@ pub struct CampaignDiff {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CampaignDiffChangesItem {
-    /// `name`, or `config.cpmCents` for a field of an object.
+    /// `name`, or `config.cpmCents` for a field of an object; deeper with `partial`, like `config.cpmCentsByPlatform.tiktok`.
     pub path: String,
     /// On the campaign now; null when absent.
     pub from: Option<Value>,
@@ -2824,8 +3186,8 @@ pub struct CampaignTermsVersion {
     #[serde(rename = "campaignId")]
     pub campaign_id: String,
     pub version: i64,
-    /// The whole campaign config as of this version.
-    pub config: BTreeMap<String, Value>,
+    /// The whole campaign config as of this version. One of several shapes; see the API reference.
+    pub config: Value,
     /// `initial`: the terms the campaign was published with. `edit`: changed while nobody had joined. `raise`: better for creators, in force at once. `cut`: in force after its notice period. One of: `initial`, `edit`, `raise`, `cut`.
     pub kind: String,
     /// Each changed field, before and after.
@@ -2871,6 +3233,7 @@ pub struct CampaignsReferralLinkResponse {
     /// One of: `public`, `application`, `invite_only`.
     #[serde(rename = "accessMode")]
     pub access_mode: String,
+    pub listed: bool,
     /// RFC 3339 timestamp.
     #[serde(rename = "startsAt")]
     pub starts_at: Option<String>,
@@ -2879,11 +3242,14 @@ pub struct CampaignsReferralLinkResponse {
     pub ends_at: Option<String>,
     pub platforms: Vec<String>,
     pub industry: Option<String>,
-    pub eligibility: BTreeMap<String, Value>,
-    /// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server.
-    pub config: BTreeMap<String, Value>,
-    pub brief: BTreeMap<String, Value>,
-    pub presentation: BTreeMap<String, Value>,
+    /// Who may join. Every field is optional; an empty object lets anyone in.
+    pub eligibility: CampaignsReferralLinkResponseEligibility,
+    /// Compensation and program settings, by campaign type. A connected program's credentials are reduced to their kind; secrets never leave the server. One of several shapes; see the API reference.
+    pub config: Value,
+    /// The creative brief creators work from. Publishing needs `objective`.
+    pub brief: CampaignsReferralLinkResponseBrief,
+    /// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update).
+    pub presentation: CampaignsReferralLinkResponsePresentation,
     pub currency: String,
     #[serde(rename = "budgetCents")]
     pub budget_cents: i64,
@@ -2917,6 +3283,175 @@ pub struct CampaignsReferralLinkResponse {
     pub already_in: i64,
 }
 
+/// Who may join. Every field is optional; an empty object lets anyone in
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponseEligibility {
+    /// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<Vec<String>>,
+    /// Platforms a creator needs a connected account on; empty means the campaign's platforms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
+    /// Followers needed on one connected account; 0, null or absent means no minimum.
+    #[serde(rename = "minFollowers", default, skip_serializing_if = "Option::is_none")]
+    pub min_followers: Option<i64>,
+    /// Category slugs from public.categories.list the creator must work in; empty means any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Only creators with a verified social account.
+    #[serde(rename = "requireVerifiedAccount", default, skip_serializing_if = "Option::is_none")]
+    pub require_verified_account: Option<bool>,
+    /// Public campaigns: hold joiners until a member approves them.
+    #[serde(rename = "requireApproval", default, skip_serializing_if = "Option::is_none")]
+    pub require_approval: Option<bool>,
+    /// Application campaigns: accept eligible applicants without review.
+    #[serde(rename = "autoApprove", default, skip_serializing_if = "Option::is_none")]
+    pub auto_approve: Option<bool>,
+    /// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no limit.
+    #[serde(rename = "maxActiveCreators", default, skip_serializing_if = "Option::is_none")]
+    pub max_active_creators: Option<i64>,
+}
+
+/// The creative brief creators work from. Publishing needs `objective`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponseBrief {
+    /// Required to publish. What the content should achieve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    /// Key points to get across.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
+    #[serde(rename = "requiredMentions", default, skip_serializing_if = "Option::is_none")]
+    pub required_mentions: Option<Vec<String>>,
+    /// Names that must be said out loud in the video, checked against what is heard in a draft.
+    #[serde(rename = "spokenMentions", default, skip_serializing_if = "Option::is_none")]
+    pub spoken_mentions: Option<Vec<String>>,
+    /// Hashtags every publication must carry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    /// Things creators must not say.
+    #[serde(rename = "prohibitedClaims", default, skip_serializing_if = "Option::is_none")]
+    pub prohibited_claims: Option<Vec<String>>,
+    /// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angles: Option<Vec<Value>>,
+    /// How long a clip should be, like 15 to 45 seconds.
+    #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
+    pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
+    /// Captions, format, watermark and similar rules.
+    #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
+    pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
+    #[serde(rename = "platformNotes", default, skip_serializing_if = "Option::is_none")]
+    pub platform_notes: Option<BTreeMap<String, String>>,
+    /// The ad disclosure creators must use, like #ad.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
+    /// How and when to post.
+    #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
+    pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
+    #[serde(rename = "exampleUrls", default, skip_serializing_if = "Option::is_none")]
+    pub example_urls: Option<Vec<String>>,
+}
+
+/// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponsePresentation {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sections: Option<CampaignsReferralLinkResponsePresentationSections>,
+    /// The language the listing's own text is written in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translations: Option<BTreeMap<String, CampaignsReferralLinkResponsePresentationTranslationsValue>>,
+    /// URI.
+    #[serde(rename = "coverUrl", default, skip_serializing_if = "Option::is_none")]
+    pub cover_url: Option<String>,
+    /// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gallery: Option<Vec<Value>>,
+    /// Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero.
+    #[serde(rename = "liveStats", default, skip_serializing_if = "Option::is_none")]
+    pub live_stats: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faq: Option<Vec<CampaignsReferralLinkResponsePresentationFaqItem>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub questions: Option<Vec<CampaignsReferralLinkResponsePresentationQuestionsItem>>,
+    #[serde(rename = "welcomeMessage", default, skip_serializing_if = "Option::is_none")]
+    pub welcome_message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub perks: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponsePresentationSections {
+    /// Sections in the order the listing shows them; ones left out follow in the usual order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<Vec<String>>,
+    /// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponsePresentationTranslationsValue {
+    /// The listing's title, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// In place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faq: Option<Vec<CampaignsReferralLinkResponsePresentationTranslationsValueFaqItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponsePresentationTranslationsValueFaqItem {
+    pub question: String,
+    pub answer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponsePresentationFaqItem {
+    pub question: String,
+    pub answer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsReferralLinkResponsePresentationQuestionsItem {
+    pub id: String,
+    pub label: String,
+    /// One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
+    #[serde(rename = "type")]
+    pub type_: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required: Option<bool>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CampaignsCancelResponse {
     /// UUID.
@@ -2938,6 +3473,7 @@ pub struct CampaignsCancelResponse {
     /// One of: `public`, `application`, `invite_only`.
     #[serde(rename = "accessMode")]
     pub access_mode: String,
+    pub listed: bool,
     /// RFC 3339 timestamp.
     #[serde(rename = "startsAt")]
     pub starts_at: Option<String>,
@@ -2946,11 +3482,14 @@ pub struct CampaignsCancelResponse {
     pub ends_at: Option<String>,
     pub platforms: Vec<String>,
     pub industry: Option<String>,
-    pub eligibility: BTreeMap<String, Value>,
-    /// Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server.
-    pub config: BTreeMap<String, Value>,
-    pub brief: BTreeMap<String, Value>,
-    pub presentation: BTreeMap<String, Value>,
+    /// Who may join. Every field is optional; an empty object lets anyone in.
+    pub eligibility: CampaignsCancelResponseEligibility,
+    /// Compensation and program settings, by campaign type. A connected program's credentials are reduced to their kind; secrets never leave the server. One of several shapes; see the API reference.
+    pub config: Value,
+    /// The creative brief creators work from. Publishing needs `objective`.
+    pub brief: CampaignsCancelResponseBrief,
+    /// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update).
+    pub presentation: CampaignsCancelResponsePresentation,
     pub currency: String,
     #[serde(rename = "budgetCents")]
     pub budget_cents: i64,
@@ -2982,6 +3521,175 @@ pub struct CampaignsCancelResponse {
     pub refund: Option<CampaignsCancelResponseRefund>,
 }
 
+/// Who may join. Every field is optional; an empty object lets anyone in
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponseEligibility {
+    /// ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub countries: Option<Vec<String>>,
+    /// Platforms a creator needs a connected account on; empty means the campaign's platforms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
+    /// Followers needed on one connected account; 0, null or absent means no minimum.
+    #[serde(rename = "minFollowers", default, skip_serializing_if = "Option::is_none")]
+    pub min_followers: Option<i64>,
+    /// Category slugs from public.categories.list the creator must work in; empty means any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub categories: Option<Vec<String>>,
+    /// Only creators with a verified social account.
+    #[serde(rename = "requireVerifiedAccount", default, skip_serializing_if = "Option::is_none")]
+    pub require_verified_account: Option<bool>,
+    /// Public campaigns: hold joiners until a member approves them.
+    #[serde(rename = "requireApproval", default, skip_serializing_if = "Option::is_none")]
+    pub require_approval: Option<bool>,
+    /// Application campaigns: accept eligible applicants without review.
+    #[serde(rename = "autoApprove", default, skip_serializing_if = "Option::is_none")]
+    pub auto_approve: Option<bool>,
+    /// The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no limit.
+    #[serde(rename = "maxActiveCreators", default, skip_serializing_if = "Option::is_none")]
+    pub max_active_creators: Option<i64>,
+}
+
+/// The creative brief creators work from. Publishing needs `objective`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponseBrief {
+    /// Required to publish. What the content should achieve.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    /// Key points to get across.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub messaging: Option<String>,
+    /// Accounts or names every publication must mention.
+    #[serde(rename = "requiredMentions", default, skip_serializing_if = "Option::is_none")]
+    pub required_mentions: Option<Vec<String>>,
+    /// Names that must be said out loud in the video, checked against what is heard in a draft.
+    #[serde(rename = "spokenMentions", default, skip_serializing_if = "Option::is_none")]
+    pub spoken_mentions: Option<Vec<String>>,
+    /// Hashtags every publication must carry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hashtags: Option<Vec<String>>,
+    /// Things creators must not say.
+    #[serde(rename = "prohibitedClaims", default, skip_serializing_if = "Option::is_none")]
+    pub prohibited_claims: Option<Vec<String>>,
+    /// Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angles: Option<Vec<Value>>,
+    /// How long a clip should be, like 15 to 45 seconds.
+    #[serde(rename = "lengthGuidance", default, skip_serializing_if = "Option::is_none")]
+    pub length_guidance: Option<String>,
+    /// Shortest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "minSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub min_seconds: Option<i64>,
+    /// Longest clip accepted, in seconds; drafts are checked against it.
+    #[serde(rename = "maxSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub max_seconds: Option<i64>,
+    /// The frame a clip must have; drafts are checked against it. One of: `9:16`, `16:9`, `1:1`, `4:5`.
+    #[serde(rename = "aspectRatio", default, skip_serializing_if = "Option::is_none")]
+    pub aspect_ratio: Option<String>,
+    /// Captions, format, watermark and similar rules.
+    #[serde(rename = "editingRequirements", default, skip_serializing_if = "Option::is_none")]
+    pub editing_requirements: Option<String>,
+    /// A note per platform, keyed by platform name.
+    #[serde(rename = "platformNotes", default, skip_serializing_if = "Option::is_none")]
+    pub platform_notes: Option<BTreeMap<String, String>>,
+    /// The ad disclosure creators must use, like #ad.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<String>,
+    /// How and when to post.
+    #[serde(rename = "publicationInstructions", default, skip_serializing_if = "Option::is_none")]
+    pub publication_instructions: Option<String>,
+    /// Links to content that shows the style wanted.
+    #[serde(rename = "exampleUrls", default, skip_serializing_if = "Option::is_none")]
+    pub example_urls: Option<Vec<String>>,
+}
+
+/// The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponsePresentation {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sections: Option<CampaignsCancelResponsePresentationSections>,
+    /// The language the listing's own text is written in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translations: Option<BTreeMap<String, CampaignsCancelResponsePresentationTranslationsValue>>,
+    /// URI.
+    #[serde(rename = "coverUrl", default, skip_serializing_if = "Option::is_none")]
+    pub cover_url: Option<String>,
+    /// Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gallery: Option<Vec<Value>>,
+    /// Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero.
+    #[serde(rename = "liveStats", default, skip_serializing_if = "Option::is_none")]
+    pub live_stats: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faq: Option<Vec<CampaignsCancelResponsePresentationFaqItem>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub questions: Option<Vec<CampaignsCancelResponsePresentationQuestionsItem>>,
+    #[serde(rename = "welcomeMessage", default, skip_serializing_if = "Option::is_none")]
+    pub welcome_message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub perks: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponsePresentationSections {
+    /// Sections in the order the listing shows them; ones left out follow in the usual order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<Vec<String>>,
+    /// Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponsePresentationTranslationsValue {
+    /// The listing's title, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// In place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlights: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faq: Option<Vec<CampaignsCancelResponsePresentationTranslationsValueFaqItem>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponsePresentationTranslationsValueFaqItem {
+    pub question: String,
+    pub answer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponsePresentationFaqItem {
+    pub question: String,
+    pub answer: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponsePresentationQuestionsItem {
+    pub id: String,
+    pub label: String,
+    /// One of: `short_text`, `long_text`, `single_choice`, `link`, `file`.
+    #[serde(rename = "type")]
+    pub type_: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub options: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required: Option<bool>,
+}
+
 /// Present when `refund` was true
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CampaignsCancelResponseRefund {
@@ -2993,9 +3701,24 @@ pub struct CampaignsCancelResponseRefund {
     /// Still set aside for earnings recorded and not yet paid; not refunded.
     #[serde(rename = "reservedCents")]
     pub reserved_cents: i64,
+    /// What the payment provider answered for each payment refunded: its refund id and status. Absent in a dry run and when the refund could not be sent; empty for test money.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refunds: Option<Vec<CampaignsCancelResponseRefundRefundsItem>>,
     /// The campaign is cancelled but the refund could not be sent now; it is retried by itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsCancelResponseRefundRefundsItem {
+    /// The provider's id of the refund (Stripe: re_...).
+    #[serde(rename = "providerRefundId")]
+    pub provider_refund_id: String,
+    /// As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`, `requires_action`, `failed` or `canceled`. It is not updated afterwards.
+    pub status: Option<String>,
+    /// Integer cents sent back to that payment.
+    #[serde(rename = "amountCents")]
+    pub amount_cents: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -3003,6 +3726,12 @@ pub struct CampaignListing {
     pub sections: CampaignListingSections,
     /// The language the listing's own text is written in.
     pub language: String,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
     pub translations: BTreeMap<String, CampaignListingTranslationsValue>,
     /// URI.
@@ -3140,7 +3869,7 @@ pub struct Participation {
     pub source: Option<String>,
     /// Per-creator compensation terms that replace the campaign's, or null.
     #[serde(rename = "compensationOverride")]
-    pub compensation_override: Option<BTreeMap<String, Value>>,
+    pub compensation_override: Option<BTreeMap<String, Option<Value>>>,
     #[serde(rename = "referralParticipantId")]
     pub referral_participant_id: Option<String>,
     #[serde(rename = "referralCode")]
@@ -3207,7 +3936,7 @@ pub struct RateCard {
     #[serde(rename = "campaignType")]
     pub campaign_type: String,
     /// A creator's own pay, the shape participations.terms.set takes for that campaign type.
-    pub terms: BTreeMap<String, Value>,
+    pub terms: BTreeMap<String, Option<Value>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4337,6 +5066,20 @@ pub struct CampaignsRefundResponse {
     /// Integer cents.
     #[serde(rename = "refundedCents")]
     pub refunded_cents: i64,
+    /// One entry per card or bank payment refunded at the payment provider, newest payment first. Empty for test money and when nothing was sent.
+    pub refunds: Vec<CampaignsRefundResponseRefundsItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct CampaignsRefundResponseRefundsItem {
+    /// The provider's id of the refund (Stripe: re_...).
+    #[serde(rename = "providerRefundId")]
+    pub provider_refund_id: String,
+    /// As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`, `requires_action`, `failed` or `canceled`. It is not updated afterwards.
+    pub status: Option<String>,
+    /// Integer cents sent back to that payment.
+    #[serde(rename = "amountCents")]
+    pub amount_cents: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4659,6 +5402,9 @@ pub struct ReportingSettings {
     /// The organization's own bucket for the weekly data push; null when none. The secret key is never returned.
     #[serde(rename = "exportBucket")]
     pub export_bucket: Option<ReportingSettingsExportBucket>,
+    /// The organization's BigQuery dataset for the weekly load; null when none. The service account's key is never returned.
+    #[serde(rename = "exportBigquery")]
+    pub export_bigquery: Option<ReportingSettingsExportBigquery>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4700,6 +5446,22 @@ pub struct ReportingSettingsExportBucket {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ReportingSettingsExportBigquery {
+    #[serde(rename = "projectId")]
+    pub project_id: String,
+    pub dataset: String,
+    /// The service account that loads the data.
+    #[serde(rename = "clientEmail")]
+    pub client_email: String,
+    /// The Monday of the last week loaded. A date, YYYY-MM-DD.
+    #[serde(rename = "lastPushedWeek")]
+    pub last_pushed_week: Option<String>,
+    /// Why the last load failed; null after a success.
+    #[serde(rename = "lastError")]
+    pub last_error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct ReportsDigestTestResponse {
     pub ok: bool,
     pub error: Option<String>,
@@ -4721,6 +5483,9 @@ pub struct ExportResult {
     /// For `bucket`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pushed: Option<ExportResultPushed>,
+    /// For `bigquery`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loaded: Option<ExportResultLoaded>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4740,6 +5505,27 @@ pub struct ExportResultPushed {
     pub bucket: String,
     /// The objects written.
     pub keys: Vec<String>,
+}
+
+/// For `bigquery`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExportResultLoaded {
+    #[serde(rename = "projectId")]
+    pub project_id: String,
+    pub dataset: String,
+    /// One per dataset that has rows; a dataset without rows is not loaded.
+    pub tables: Vec<ExportResultLoadedTablesItem>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExportResultLoadedTablesItem {
+    /// One of: `publications`, `earnings`, `participations`, `conversions`.
+    pub table: String,
+    /// The BigQuery load job.
+    #[serde(rename = "jobId")]
+    pub job_id: String,
+    /// The job's state when read once after it was started: PENDING, RUNNING or DONE.
+    pub state: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -4779,7 +5565,7 @@ pub struct CreatorSearchResultAudience {
     /// Percent of the audience per country, five at most.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countries: Option<BTreeMap<String, i64>>,
-    /// Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator. Always `"youtube"`.
+    /// Present on figures read from the creator's YouTube channel analytics earlier (no longer done, so never newly set); absent: stated by the creator. Always `"youtube"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verified: Option<String>,
     /// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
@@ -6591,7 +7377,7 @@ pub struct CreatorProfileAudience {
     /// Percent of the audience per country, five at most.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countries: Option<BTreeMap<String, i64>>,
-    /// Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator. Always `"youtube"`.
+    /// Present on figures read from the creator's YouTube channel analytics earlier (no longer done, so never newly set); absent: stated by the creator. Always `"youtube"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verified: Option<String>,
     /// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
@@ -6637,18 +7423,12 @@ pub struct CreatorSocialAccount {
     /// The code to paste into the account's public bio, once verification was started.
     #[serde(rename = "verificationCode")]
     pub verification_code: Option<String>,
-    /// A proof by code lasts 90 days: after this the account is unverified until proven again. Null for sign-in and unverified accounts. RFC 3339 timestamp.
+    /// A proof by code lasts 90 days: after this the account is unverified until proven again. Null for unverified accounts. RFC 3339 timestamp.
     #[serde(rename = "verifyAgainBy")]
     pub verify_again_by: Option<String>,
-    /// When a code was last sent to the account by direct message; null when none is waiting. RFC 3339 timestamp.
-    #[serde(rename = "messageCodeSentAt")]
-    pub message_code_sent_at: Option<String>,
     /// RFC 3339 timestamp.
     #[serde(rename = "createdAt")]
     pub created_at: String,
-    /// The creator signed in with the platform, so its own numbers can be read.
-    #[serde(rename = "oauthConnected")]
-    pub oauth_connected: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -6755,23 +7535,6 @@ pub struct SocialAccountsVerificationStartResponse {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct SocialAccountsVerificationCheckResponse {
     pub verified: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct SocialAccountsMessageCodeSendResponse {
-    /// Always `true`.
-    pub sent: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct SocialAccountsMessageCodeConfirmResponse {
-    pub verified: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-pub struct SocialAccountsConnectStartResponse {
-    /// Open in a browser; a human must complete the sign-in.
-    pub url: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -7054,7 +7817,7 @@ pub struct CreatorParticipation {
     pub source: Option<String>,
     /// Terms agreed with this creator that replace the campaign's, when the business set any.
     #[serde(rename = "compensationOverride")]
-    pub compensation_override: Value,
+    pub compensation_override: Option<Value>,
     #[serde(rename = "referralParticipantId")]
     pub referral_participant_id: Option<String>,
     #[serde(rename = "referralCode")]
@@ -7177,6 +7940,8 @@ pub struct CreatorCampaignOffer {
     /// Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats: Option<CreatorCampaignOfferStats>,
+    /// False: the business keeps the campaign out of lists and search; it opens by its id only.
+    pub listed: bool,
     /// The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them.
     pub locale: Option<String>,
     /// The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with the range of what it earned. Empty when the listing hides its `clips` section.
@@ -7287,8 +8052,10 @@ pub struct CreatorCampaignOfferUpcomingTerms {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct CreatorCampaignOfferUpcomingTermsChangesValue {
-    pub from: Value,
-    pub to: Value,
+    /// One of several shapes; see the API reference.
+    pub from: Option<Value>,
+    /// One of several shapes; see the API reference.
+    pub to: Option<Value>,
 }
 
 /// Cover, gallery, highlights, FAQ, application questions and perks
@@ -7297,6 +8064,12 @@ pub struct CreatorCampaignOfferPresentation {
     pub sections: CreatorCampaignOfferPresentationSections,
     /// The language the listing's own text is written in.
     pub language: String,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
     pub translations: BTreeMap<String, CreatorCampaignOfferPresentationTranslationsValue>,
     /// URI.
@@ -8985,6 +9758,8 @@ pub struct PublicCampaign {
     /// Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stats: Option<PublicCampaignStats>,
+    /// False: the business keeps the campaign out of lists and search; it opens by its id only.
+    pub listed: bool,
     /// The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them.
     pub locale: Option<String>,
     /// The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with the range of what it earned. Empty when the listing hides its `clips` section.
@@ -9092,8 +9867,10 @@ pub struct PublicCampaignUpcomingTerms {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub struct PublicCampaignUpcomingTermsChangesValue {
-    pub from: Value,
-    pub to: Value,
+    /// One of several shapes; see the API reference.
+    pub from: Option<Value>,
+    /// One of several shapes; see the API reference.
+    pub to: Option<Value>,
 }
 
 /// Cover, gallery, highlights, FAQ, application questions and perks
@@ -9102,6 +9879,12 @@ pub struct PublicCampaignPresentation {
     pub sections: PublicCampaignPresentationSections,
     /// The language the listing's own text is written in.
     pub language: String,
+    /// The listing's title on cards and the campaign page, in place of the campaign name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
+    /// The listing's description on cards and the campaign page, in place of the campaign description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
     /// The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine.
     pub translations: BTreeMap<String, PublicCampaignPresentationTranslationsValue>,
     /// URI.
@@ -9569,7 +10352,7 @@ pub struct PublicCreatorAudience {
     /// Percent of the audience per country, five at most.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countries: Option<BTreeMap<String, i64>>,
-    /// Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator. Always `"youtube"`.
+    /// Present on figures read from the creator's YouTube channel analytics earlier (no longer done, so never newly set); absent: stated by the creator. Always `"youtube"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verified: Option<String>,
     /// With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week.
